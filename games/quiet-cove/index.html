@@ -235,7 +235,7 @@ const STR = {
     },
     aria: 'Quiet Cove. Guide the lighthouse beam to bring the boats to the pier.'}
 };
-const LANG_KEY = 'tikho-lang', NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
+const LANG_KEY = window.TIKHO_CG ? 'quiet-cove-lang-cg' : 'tikho-lang', NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
 const detect = () => { if (window.TIKHO_CG) return 'en'; const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
 let L = 'ru'; try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
 if (!STR[L]) L = 'ru';
@@ -243,7 +243,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 const note = k => STR[L].notes[k];
 
 /* ---------- save ---------- */
-const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.5';
+const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.6';
 const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
