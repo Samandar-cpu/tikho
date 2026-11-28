@@ -62,6 +62,8 @@ body.day .overlay .card{pointer-events:auto}
 .btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:#2b2318;color:var(--paper);cursor:pointer}
 .btn.ghost{background:transparent;color:#6b5a40;border:1px solid #cdbf9f}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ver{margin:12px 0 0!important;font:600 .75rem var(--body)!important;color:#a8987a;text-align:right}
+.build .e{font:700 .8rem var(--body);color:#4f7a45;margin-top:2px}
 </style>
 </head>
 <body>
@@ -84,6 +86,7 @@ body.day .overlay .card{pointer-events:auto}
     <p id="menuText"></p>
     <p class="sign" id="menuSign"></p>
     <div class="btns"><button class="btn" id="start" type="button">Зажечь маяк</button><button class="btn ghost" id="restart" type="button" hidden>Начать заново</button></div>
+    <p class="ver" id="ver"></p>
   </div>
 </div>
 <div class="overlay" id="win" hidden>
@@ -145,6 +148,8 @@ const STR = {
     inv: (p, r) => `На складе: доски ${p} · верёвка ${r}`, cost: (p, r) => `доски ${p}` + (r ? ` · верёвка ${r}` : ''), build: 'Построить', built: 'Готово',
     b_pier: 'Причал', b_shed: 'Сарай', b_house: 'Дом Берика', next: n => `Ночь ${n}`, replay: 'Ещё одна ночь за грузом',
     peek: 'Посмотреть остров', unpeek: 'Вернуться к утру',
+    ver: v => `Версия ${v}`, cancel: 'Отмена', hPlace: 'Коснись моря там, где нужен фонарь', hWater: 'Фонарь ставится только на воду', hRemove: 'Короткое касание убирает фонарь обратно в запас',
+    eff_pier: 'Даёт: +1 доска за каждую ночь', eff_shed: 'Даёт: +1 фонарь каждую ночь', eff_house: 'Даёт: Берик светит у причала, лодки рядом заходят сами', pierBonus: 'причал +1',
     berik: 'Рыбак Берик', chapterDone: 'Глава 1 пройдена', toBeCont: 'Продолжение скоро: гончарка Мира и тайна шторма.',
     needMore: 'Не хватает груза на постройки. Сыграй ещё одну ночь, лодки привезут больше.',
     notes: {
@@ -171,6 +176,8 @@ const STR = {
     inv: (p, r) => `Қоймада: тақтай ${p} · арқан ${r}`, cost: (p, r) => `тақтай ${p}` + (r ? ` · арқан ${r}` : ''), build: 'Салу', built: 'Дайын',
     b_pier: 'Айлақ', b_shed: 'Қойма', b_house: 'Беріктің үйі', next: n => `${n}-түн`, replay: 'Жүк үшін тағы бір түн',
     peek: 'Аралды көру', unpeek: 'Таңға оралу',
+    ver: v => `Нұсқа ${v}`, cancel: 'Болдырмау', hPlace: 'Шам керек жерде теңізді түрт', hWater: 'Шам тек суға қойылады', hRemove: 'Қысқа түрту шамды қорға қайтарады',
+    eff_pier: 'Береді: әр түнге +1 тақтай', eff_shed: 'Береді: әр түнге +1 шам', eff_house: 'Береді: Берік айлақта жарық түсіреді, жақын қайықтар өздері кіреді', pierBonus: 'айлақ +1',
     berik: 'Балықшы Берік', chapterDone: '1-тарау аяқталды', toBeCont: 'Жалғасы жақында: құмырашы Мира және дауыл құпиясы.',
     needMore: 'Құрылысқа жүк жетпейді. Тағы бір түн ойна, қайықтар көбірек әкеледі.',
     notes: {
@@ -197,6 +204,8 @@ const STR = {
     inv: (p, r) => `In store: planks ${p} · rope ${r}`, cost: (p, r) => `planks ${p}` + (r ? ` · rope ${r}` : ''), build: 'Build', built: 'Done',
     b_pier: 'Pier', b_shed: 'Shed', b_house: "Berik's house", next: n => `Night ${n}`, replay: 'One more night for cargo',
     peek: 'View the island', unpeek: 'Back to morning',
+    ver: v => `Version ${v}`, cancel: 'Cancel', hPlace: 'Tap the sea where you want the lantern', hWater: 'Lanterns only go on the water', hRemove: 'A short tap puts a lantern back in stock',
+    eff_pier: 'Gives: +1 plank every night', eff_shed: 'Gives: +1 lantern every night', eff_house: 'Gives: Berik lights the pier, nearby boats come in by themselves', pierBonus: 'pier +1',
     berik: 'Berik the fisherman', chapterDone: 'Chapter 1 complete', toBeCont: 'Coming soon: Mira the potter and the secret of the storm.',
     needMore: 'Not enough cargo for the buildings. Play another night and the boats will bring more.',
     notes: {
@@ -219,7 +228,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 const note = k => STR[L].notes[k];
 
 /* ---------- save ---------- */
-const SAVE_KEY = 'quiet-cove-v2';
+const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.3';
 const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
@@ -232,7 +241,8 @@ let curNight = 1, bumps = 0, buoysLeft = 2, buoysUsed = 0, elapsed = 0, lastCarg
 const P = (fx, fy) => ({x: fx * W, y: fy * H});
 const LH = {x: .13, y: .84}, DOCK = {x: .52, y: .815};
 const tall = () => H > W * 1.15;
-const R_SPOT = () => Math.max(105 * S, 84), R_BUOY = () => Math.max(85 * S, 70), R_DOCK = () => Math.max(75 * S, 62);
+const R_SPOT = () => Math.max(105 * S, 84), R_BUOY = () => Math.max(85 * S, 70), R_DOCK = () => Math.max(75 * S, 62) * (save.built.house ? 1.7 : 1);
+const lanternsPerNight = () => 2 + (save.built.shed ? 1 : 0);
 const ENTER_Y = () => Math.max(95 * S, 118);
 
 // rock fields are generated from a seed and checked: every boat entry must have a path to the pier
@@ -272,7 +282,7 @@ function startNight(n) {
   rocks = genRocks(n); layout(); rocks.tall = tall();
   const N = NIGHTS[n - 1], xs = boatXs(N.boats), order = xs.map((x, i) => ({x, k: (i * 37 + n * 11) % 7})).sort((a, b) => a.k - b.k);
   boats = order.map((o, i) => ({x: o.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: i * (n >= 4 ? 6 : 7), state: 'wait', lit: false, everLit: false, bump: 0, slot: 0, ph: Math.random() * TAU}));
-  buoys = []; bumps = 0; buoysLeft = 2; buoysUsed = 0; elapsed = 0;
+  buoys = []; bumps = 0; buoysLeft = lanternsPerNight(); buoysUsed = 0; elapsed = 0; placing = false;
   spot = P(.5, .45); aim = {...spot};
   ['menu', 'win', 'day'].forEach(id => $(id).hidden = true); $('buoy').hidden = false;
   save.phase = 'night'; save.night = n; persist();
@@ -326,8 +336,9 @@ function updateUI() {
     $('count').textContent = `${tr('chapter')} · ${tr('night', curNight)} · ${tr('boats', docked, boats.length)}`;
   } else if (mode === 'day') $('count').textContent = `${tr('chapter')} · ${tr('morning')} · ${tr('inv', save.planks, save.rope).replace(/^[^:]*: /, '')}`;
   else $('count').textContent = tr('chapter');
-  $('buoy').textContent = buoysLeft > 0 ? tr('buoy', buoysLeft) : tr('buoyNone');
-  $('buoy').disabled = buoysLeft <= 0 || mode !== 'night';
+  $('buoy').textContent = placing ? tr('cancel') : buoysLeft > 0 ? tr('buoy', buoysLeft) : tr('buoyNone');
+  $('buoy').disabled = (buoysLeft <= 0 && !placing) || mode !== 'night';
+  $('buoy').setAttribute('aria-pressed', placing);
 }
 function showMenu() {
   mode = 'menu'; $('menu').hidden = false; $('buoy').hidden = true;
@@ -337,7 +348,7 @@ function showMenu() {
   $('menuText').textContent = first ? tr('introText') : tr('menuBack');
   $('menuSign').textContent = first ? tr('introSign') : ''; $('menuSign').hidden = !first;
   $('start').textContent = first ? tr('start') : (save.phase === 'day' || save.done ? tr('contDay') : tr('cont', save.night));
-  $('restart').hidden = first; restartArmed = false; $('restart').textContent = tr('restart');
+  $('restart').hidden = first; restartArmed = false; $('restart').textContent = tr('restart'); $('ver').textContent = tr('ver', VERSION);
 }
 function applyLang() {
   document.documentElement.lang = L; document.title = tr('title'); cv.setAttribute('aria-label', tr('aria'));
@@ -363,30 +374,54 @@ $('toDay').addEventListener('click', () => { $('win').hidden = true; showDay(); 
 $('peek').addEventListener('click', () => { $('day').hidden = true; $('unpeek').hidden = false; $('unpeek').focus(); });
 $('unpeek').addEventListener('click', () => { $('unpeek').hidden = true; $('day').hidden = false; });
 $('nextNight').addEventListener('click', () => { const n = Math.min(save.night, NIGHTS.length); startNight(save.done ? NIGHTS.length : n); });
+let placing = false;
 $('buoy').addEventListener('click', () => {
-  if (buoysLeft <= 0 || mode !== 'night') return;
-  buoys.push({x: spot.x, y: spot.y, fx: spot.x / W, fy: spot.y / H, born: t}); buoysLeft--; buoysUsed++; bell(SCALE[6], .12); updateUI(); hintOnce('hDrag', 5);
+  if (mode !== 'night') return;
+  if (placing) { placing = false; updateUI(); return; }
+  if (buoysLeft <= 0) return;
+  placing = true; bell(SCALE[5], .06, 0, 1.2); setHint('hPlace', 4); updateUI();
 });
+function onWater(x, y) {
+  const lh = P(LH.x, LH.y);
+  if (y > H * .885 || Math.hypot(x - lh.x, y - (lh.y + 14 * S)) < 90 * S) return false;
+  return !rocks.some(r => Math.hypot(x - r.x, y - r.y) < r.r + 6 * S);
+}
+function placeBuoy(x, y) {
+  if (!onWater(x, y)) { setHint('hWater', 3); knock(120); return; }
+  buoys.push({x, y, fx: x / W, fy: y / H, born: t}); buoysLeft--; buoysUsed++; placing = false; bell(SCALE[6], .12); updateUI();
+  if (!hintsShown.has('hDrag')) hintOnce('hDrag', 5); else hintOnce('hRemove', 5);
+}
 document.querySelectorAll('.controls button, .bottom button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
 
 /* ---------- input ---------- */
-let dragging = false, held = null;
+let dragging = false, held = null, hover = null;
 function setAim(e) { aim.x = clamp(e.clientX, 10, W - 10); aim.y = clamp(e.clientY, 10, H - 10); }
 // a lantern under the finger is grabbed and dragged; anywhere else the press steers the beam
 const buoyAt = (x, y) => buoys.filter(b => Math.hypot(b.x - x, b.y - y) < Math.max(30 * S, 28)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'night') return; initAudio(); cv.setPointerCapture(e.pointerId);
   const b = buoyAt(e.clientX, e.clientY);
-  if (b) { held = {b, dx: b.x - e.clientX, dy: b.y - e.clientY}; cv.style.cursor = 'grabbing'; bell(SCALE[5], .06, 0, 1.2); return; }
+  if (b) { held = {b, dx: b.x - e.clientX, dy: b.y - e.clientY, sx: e.clientX, sy: e.clientY, moved: false, ox: b.x, oy: b.y}; cv.style.cursor = 'grabbing'; bell(SCALE[5], .06, 0, 1.2); return; }
+  if (placing) { placeBuoy(e.clientX, e.clientY); return; }
   dragging = true; setAim(e);
 });
 cv.addEventListener('pointermove', e => {
   if (mode !== 'night') return;
-  if (held) { const b = held.b; b.x = clamp(e.clientX + held.dx, 12, W - 12); b.y = clamp(e.clientY + held.dy, 12, H * .88); b.fx = b.x / W; b.fy = b.y / H; return; }
+  if (held) { if (Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > 8) held.moved = true; if (!held.moved) return;
+    const b = held.b; b.x = clamp(e.clientX + held.dx, 12, W - 12); b.y = clamp(e.clientY + held.dy, 12, H * .88); b.fx = b.x / W; b.fy = b.y / H; return; }
   if (dragging || e.pointerType === 'mouse') setAim(e);
-  if (e.pointerType === 'mouse') cv.style.cursor = buoyAt(e.clientX, e.clientY) ? 'grab' : 'crosshair';
+  if (e.pointerType === 'mouse') { cv.style.cursor = buoyAt(e.clientX, e.clientY) ? 'grab' : 'crosshair'; hover = {x: e.clientX, y: e.clientY}; }
 });
-const up = () => { if (held) { bell(SCALE[6], .08, 0, 1.6); held = null; cv.style.cursor = 'crosshair'; } dragging = false; };
+const up = () => {
+  if (held) {
+    const b = held.b;
+    if (!held.moved) { buoys.splice(buoys.indexOf(b), 1); buoysLeft++; knock(300); updateUI(); }
+    else if (!onWater(b.x, b.y)) { b.x = held.ox; b.y = held.oy; b.fx = b.x / W; b.fy = b.y / H; setHint('hWater', 3); knock(120); }
+    else bell(SCALE[6], .08, 0, 1.6);
+    held = null; cv.style.cursor = 'crosshair';
+  }
+  dragging = false;
+};
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 /* ---------- night simulation ---------- */
@@ -448,7 +483,7 @@ function finishNight() {
   mode = 'nightWin'; $('buoy').hidden = true;
   const got = starList(), stars = got.filter(Boolean).length, N = NIGHTS[curNight - 1];
   const first = !save.stars[curNight];
-  lastCargo = {p: boats.length + (stars - 1), r: first ? N.rope : 0};
+  lastCargo = {p: boats.length + (stars - 1) + (save.built.pier ? 1 : 0), r: first ? N.rope : 0};
   save.planks += lastCargo.p; save.rope += lastCargo.r;
   save.stars[curNight] = Math.max(save.stars[curNight] || 0, stars);
   if (first) save.note = 'n' + curNight;
@@ -481,7 +516,7 @@ function fillDay() {
   $('inv').textContent = tr('inv', save.planks, save.rope);
   $('builds').innerHTML = BUILDS.map(b => {
     const has = !!save.built[b.id], can = !has && save.planks >= b.planks && save.rope >= b.rope;
-    return `<div class="build ${has ? 'done' : ''}"><div><div class="n">${tr('b_' + b.id)}</div><div class="c">${tr('cost', b.planks, b.rope)}</div></div>` +
+    return `<div class="build ${has ? 'done' : ''}"><div><div class="n">${tr('b_' + b.id)}</div><div class="c">${tr('cost', b.planks, b.rope)}</div><div class="e">${tr('eff_' + b.id)}</div></div>` +
       `<button type="button" data-b="${b.id}" ${can ? '' : 'disabled'}>${has ? tr('built') : tr('build')}</button></div>`;
   }).join('');
   $('builds').querySelectorAll('button[data-b]').forEach(btn => btn.addEventListener('click', () => doBuild(btn.dataset.b)));
@@ -597,6 +632,7 @@ function drawNight() {
   ctx.drawImage(fog, 0, 0, W, H);
   for (const r of rocks) if (r.seen > 0) { ctx.strokeStyle = `rgba(200,220,255,${.16 * r.seen})`; ctx.lineWidth = 1.2 * S; ctx.setLineDash([3 * S, 4 * S]); blob(r.x, r.y, r.r + 4 * S, r.seed); ctx.stroke(); ctx.setLineDash([]); }
   for (const b of boats) if (b.state !== 'wait') { const lx = b.x + Math.cos(b.a) * 6 * S, ly = b.y + Math.sin(b.a) * 6 * S; glow(lx, ly, 14 * S, b.lit ? .9 : .5); ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.arc(lx, ly, 2 * S, 0, TAU); ctx.fill(); if (b.bump > 0) { ctx.strokeStyle = `rgba(255,160,120,${b.bump})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, 24 * S + (.7 - b.bump) * 20 * S, 0, TAU); ctx.stroke(); } }
+  if (placing && hover) { ctx.globalAlpha = onWater(hover.x, hover.y) ? .55 : .2; ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(hover.x, hover.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(hover.x, hover.y - 4 * S, 22 * S, .7); ctx.globalAlpha = 1; }
   for (const b of buoys) { ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(b.x, b.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(b.x, b.y - 4 * S, 26 * S, .8); ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(b.x, b.y - 4 * S, 3 * S, 0, TAU); ctx.fill(); }
   if (save.built.house) glow(W * .4, H * .91, 30 * S, .35);
   if (live) {
