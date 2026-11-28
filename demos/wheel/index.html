@@ -168,6 +168,8 @@ let L = 'ru';
 const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
 try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
 if (!STR[L]) L = 'ru';
+const forcedLang = new URLSearchParams(location.search).get('lang');
+if (STR[forcedLang]) L = forcedLang;
 const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
 const state = {name: '', sub: '', prizes: [], color: '#e2572b', once: false, custom: false};
 const KEY = 'tikho-wheel-v1';
@@ -200,7 +202,7 @@ function buildLink(live) {
   const q = new URLSearchParams();
   q.set('name', state.name); if (state.sub) q.set('sub', state.sub);
   q.set('prizes', state.prizes.join('|')); q.set('color', state.color.slice(1));
-  if (live) { q.set('view', '1'); if (state.once) q.set('once', '1'); }
+  if (live) { q.set('view', '1'); q.set('lang', L); if (state.once) q.set('once', '1'); }
   return location.href.split(/[?#]/)[0] + '?' + q.toString();
 }
 async function share(live) {
