@@ -6,11 +6,13 @@
 <title>Тихая бухта</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: the cove fills the screen; title and counters top-left, sound/language top-right, the lantern button bottom-centre, story cards in the middle. Single night world by design. */
+/* Layout: the cove fills the screen; title and counters top-left, sound/language top-right, the lantern button bottom-centre,
+   story and morning cards in the middle. Night is a single dark world; morning repaints the same cove in day colours. */
 :root{
   --night:#070c1a; --ink:#ecf0f8; --mist:#9aa6c4; --warm:#ffd98a; --glass:rgba(16,24,44,.6); --edge:rgba(236,240,248,.16);
+  --paper:#f4ecda; --paper-ink:#2b2318; --paper-muted:#7a6a4f;
   --display:"Philosopher",Georgia,serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -21,32 +23,45 @@ body{margin:0;background:var(--night);color:var(--ink);font-family:var(--body);o
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:2}
 .brand{min-width:0}
-.brand h1{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.1;margin:0}
-.brand p{margin:.3rem 0 0;color:var(--mist);font-size:.9rem;font-variant-numeric:tabular-nums}
+.brand h1{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.1;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.brand p{margin:.3rem 0 0;color:var(--mist);font-size:.9rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+body.day .brand h1{color:#22303f;text-shadow:none} body.day .brand p{color:#3e5163;text-shadow:none}
 .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
 .pill{font:600 .85rem var(--body);color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:999px;padding:.5rem .9rem;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .pill[aria-pressed="false"]{color:var(--mist);opacity:.75}
-.pill:focus-visible,.btn:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
-.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:8px;align-items:center}
-.lantern{font:700 .95rem var(--body);color:#1b1408;background:var(--warm);border:0;border-radius:999px;padding:.7rem 1.2rem;cursor:pointer;box-shadow:0 0 24px rgba(255,217,138,.35)}
+.pill:focus-visible,.btn:focus-visible,.lantern:focus-visible,.build button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:8px;align-items:center;z-index:2}
+.lantern{font:700 .95rem var(--body);color:#1b1408;background:var(--warm);border:0;border-radius:999px;padding:.7rem 1.2rem;cursor:pointer;box-shadow:0 0 24px rgba(255,217,138,.35);white-space:nowrap}
 .lantern:disabled{opacity:.4;box-shadow:none;cursor:default}
 .hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);width:min(calc(100vw - 32px),460px);
-  text-align:center;font-family:var(--display);font-size:1.08rem;line-height:1.4;opacity:.9;pointer-events:none;transition:opacity 1.4s;text-shadow:0 0 12px rgba(0,0,0,.8)}
+  text-align:center;font-family:var(--display);font-size:1.08rem;line-height:1.4;opacity:.9;pointer-events:none;transition:opacity 1.4s;text-shadow:0 0 12px rgba(0,0,0,.8);z-index:2}
 .hint.gone{opacity:0}
-.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(4,7,16,.55);z-index:5}
-.card{max-width:420px;width:100%;background:#f4ecda;color:#2b2318;border-radius:18px;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);
-  font-family:var(--display);position:relative}
-.card .k{font:700 .75rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:#8a7756}
-.card h2{margin:.35rem 0 .7rem;font-size:1.6rem;line-height:1.15}
-.card p{margin:0 0 .8rem;font-size:1.08rem;line-height:1.5}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px 16px;background:rgba(4,7,16,.5);z-index:5;overflow-y:auto}
+body.day .overlay{background:transparent;pointer-events:none;align-items:end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+body.day .overlay .card{pointer-events:auto}
+@media (min-width:820px){body.day .overlay{justify-items:end;align-items:center;padding-right:max(32px,env(safe-area-inset-right,0px))}}
+.card{max-width:440px;width:100%;background:var(--paper);color:var(--paper-ink);border-radius:18px;padding:24px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:var(--display)}
+.card .k{font:800 .74rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-muted)}
+.card h2{margin:.35rem 0 .6rem;font-size:1.55rem;line-height:1.15}
+.card p{margin:0 0 .8rem;font-size:1.06rem;line-height:1.5}
 .card .sign{text-align:right;font-style:italic;color:#6b5a40}
-.card .stars{font-size:1.9rem;letter-spacing:.2em;color:#d9a441;margin:.2rem 0 .6rem}
+.card .stars{font-size:1.9rem;letter-spacing:.2em;color:#d9a441;margin:.1rem 0 .5rem}
 .card .stars .off{color:#cdbf9f}
-.card ul{margin:0 0 1rem;padding-left:0;list-style:none;font:600 .95rem var(--body);color:#5a4a33}
-.btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:#2b2318;color:#f4ecda;cursor:pointer}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
+.card ul{margin:0 0 .9rem;padding:0;list-style:none;font:600 .95rem var(--body);color:#5a4a33;display:grid;gap:3px}
+.note{background:#fffaf0;border-left:3px solid #d9a441;border-radius:8px;padding:10px 12px;margin:0 0 .9rem;font-size:1.02rem;line-height:1.45}
+.note b{font-family:var(--body);font-size:.85rem;color:var(--paper-muted);display:block;margin-bottom:2px}
+.inv{font:700 .92rem var(--body);color:#4b3d29;margin:0 0 .7rem;font-variant-numeric:tabular-nums}
+.builds{display:grid;gap:8px;margin:0 0 1rem}
+.build{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#efe4cc;border-radius:12px;padding:9px 10px 9px 12px}
+.build .n{font:700 .98rem var(--body)} .build .c{font:600 .82rem var(--body);color:var(--paper-muted)}
+.build button{font:800 .85rem var(--body);border:0;border-radius:999px;padding:.5rem .95rem;background:#2b2318;color:var(--paper);cursor:pointer;white-space:nowrap}
+.build button:disabled{background:#cdbf9f;color:#7a6a4f;cursor:default}
+.build.done{opacity:.75} .build.done .n::after{content:" ✓";color:#4f7a45}
+.btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:#2b2318;color:var(--paper);cursor:pointer}
+.btn.ghost{background:transparent;color:#6b5a40;border:1px solid #cdbf9f}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body>
@@ -60,15 +75,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
   </div>
 </div>
 <div class="hint gone" id="hint"></div>
-<div class="bottom"><button class="lantern" id="buoy" type="button">Поставить фонарь · 2</button></div>
+<div class="bottom"><button class="lantern" id="buoy" type="button" hidden>Поставить фонарь · 2</button><button class="lantern" id="unpeek" type="button" hidden>Вернуться к утру</button></div>
 
-<div class="overlay" id="intro">
-  <div class="card" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <div class="k" id="introK">Письмо</div>
-    <h2 id="introTitle">Тихая бухта</h2>
-    <p id="introText"></p>
-    <p class="sign" id="introSign"></p>
-    <button class="btn" id="start" type="button">Зажечь маяк</button>
+<div class="overlay" id="menu">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="k" id="menuK">Письмо</div>
+    <h2 id="menuTitle">Тихая бухта</h2>
+    <p id="menuText"></p>
+    <p class="sign" id="menuSign"></p>
+    <div class="btns"><button class="btn" id="start" type="button">Зажечь маяк</button><button class="btn ghost" id="restart" type="button" hidden>Начать заново</button></div>
   </div>
 </div>
 <div class="overlay" id="win" hidden>
@@ -77,8 +92,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
     <h2 id="winTitle">Все лодки дома</h2>
     <div class="stars" id="stars"></div>
     <ul id="winList"></ul>
-    <p id="winQuote"></p>
-    <div class="btns"><button class="btn" id="again" type="button">Сыграть ещё раз</button></div>
+    <div class="btns"><button class="btn" id="toDay" type="button">Встретить утро</button><button class="btn ghost" id="again" type="button">Переиграть ночь</button></div>
+  </div>
+</div>
+<div class="overlay" id="day" hidden>
+  <div class="card" role="dialog" aria-modal="false" aria-labelledby="dayTitle">
+    <div class="k" id="dayK">Глава 1</div>
+    <h2 id="dayTitle">Утро</h2>
+    <div class="note" id="dayNote"></div>
+    <p class="inv" id="inv"></p>
+    <div class="builds" id="builds"></div>
+    <div class="btns"><button class="btn" id="nextNight" type="button">Следующая ночь</button><button class="btn ghost" id="peek" type="button">Посмотреть остров</button></div>
   </div>
 </div>
 
@@ -90,32 +114,98 @@ const fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
+
+/* ---------- chapter 1 data ---------- */
+const NIGHTS = [
+  {boats: 3, rocks: [7, 6], rope: 1, gap: 7},
+  {boats: 3, rocks: [9, 7], rope: 1, gap: 7},
+  {boats: 4, rocks: [10, 8], rope: 0, gap: 6.5},
+  {boats: 4, rocks: [12, 9], rope: 1, gap: 6},
+  {boats: 5, rocks: [13, 10], rope: 1, gap: 6}
+];
+const BUILDS = [
+  {id: 'pier', planks: 3, rope: 0},
+  {id: 'shed', planks: 4, rope: 1},
+  {id: 'house', planks: 5, rope: 2}
+];
 
 /* ---------- text ---------- */
 const STR = {
-  ru: {title: 'Тихая бухта', night: n => `Ночь ${n}`, boats: (d, t) => `Лодки у причала: ${d} из ${t}`, snd: 'Звуки', mus: 'Море',
-    buoy: n => `Поставить фонарь · ${n}`, buoyNone: 'Фонари закончились', letter: 'Письмо', start: 'Зажечь маяк',
+  ru: {title: 'Тихая бухта', chapter: 'Глава 1', night: n => `Ночь ${n}`, boats: (d, t) => `лодки ${d} из ${t}`, morning: 'Утро',
+    snd: 'Звуки', mus: 'Море', buoy: n => `Поставить фонарь · ${n}`, buoyNone: 'Фонари закончились',
+    letter: 'Письмо', start: 'Зажечь маяк', welcome: 'С возвращением', cont: n => `Продолжить: ночь ${n}`, contDay: 'Продолжить: утро', restart: 'Начать заново', restartSure: 'Точно? Нажми ещё раз',
+    menuBack: 'Маяк ждёт тебя. Лодки снова ищут дорогу домой.',
     introText: 'Маяк не гас сорок лет. Теперь он твой. Ночью лодки ищут дорогу домой сквозь туман, и только твой свет покажет им, где рифы. Держи его зажжённым, и бухта вспомнит своих.',
     introSign: 'Твоя бабушка Айсулу', h1: 'Веди луч пальцем или мышкой. Лодки плывут к свету', h2: 'Рифы видно только в луче. Веди лодку в обход',
     h3: 'Фонарь удержит лодку на месте, пока ведёшь другую', hBump: 'Лодка упёрлась в риф. Посвети в обход', hDock: 'Лодка у причала',
     winTitle: 'Все лодки дома', s1: 'Все лодки у причала', s2: 'Ни одного столкновения с рифом', s3: 'Не больше одного фонаря',
-    cargo: 'Груз: доски ×3, верёвка ×1', quote: '«Я думал, маяк погас навсегда. Утром зайду, расскажу про твою бабушку». — рыбак Берик', again: 'Сыграть ещё раз',
+    cargo: (p, r) => `Груз: доски ×${p}` + (r ? `, верёвка ×${r}` : ''), toDay: 'Встретить утро', again: 'Переиграть ночь',
+    inv: (p, r) => `На складе: доски ${p} · верёвка ${r}`, cost: (p, r) => `доски ${p}` + (r ? ` · верёвка ${r}` : ''), build: 'Построить', built: 'Готово',
+    b_pier: 'Причал', b_shed: 'Сарай', b_house: 'Дом Берика', next: n => `Ночь ${n}`, replay: 'Ещё одна ночь за грузом',
+    peek: 'Посмотреть остров', unpeek: 'Вернуться к утру',
+    berik: 'Рыбак Берик', chapterDone: 'Глава 1 пройдена', toBeCont: 'Продолжение скоро: гончарка Мира и тайна шторма.',
+    needMore: 'Не хватает груза на постройки. Сыграй ещё одну ночь, лодки привезут больше.',
+    notes: {
+      n1: '«Я думал, маяк погас навсегда. Причал совсем сгнил. Почини его досками, тогда лодки смогут разгружаться».',
+      n2: '«Месяц назад твоей бабушке пришло письмо с дальних островов. Она читала его на причале и плакала, но улыбалась».',
+      n3: '«Двадцать лет назад шторм разбил оба причала. Люди уехали один за другим. Остались только Айсулу и маяк».',
+      n4: '«Я тоже уехал. Стыдно. Но когда увидел твой свет, понял: пора домой».',
+      n5: '«Сегодня ночью я видел далёкий огонь за рифами. Кто-то отвечает твоему маяку».',
+      pier: '«Отличный причал! Твоя бабушка каждый вечер поднималась на маяк ровно в восемь. Месяц назад она ушла в море на старой «Чайке» и не сказала куда».',
+      shed: '«В сарае её вещи: компас, старые карты и фонарь, который она называла «первым светом». На карте отмечен остров, которого я не знаю».',
+      house: '«Спасибо за дом. Я позову Миру, гончарку. Она обещала вернуться, если маяк снова загорится».'
+    },
     aria: 'Тихая бухта. Веди луч маяка, чтобы провести лодки к причалу.'},
-  kk: {title: 'Тыныш шығанақ', night: n => `${n}-түн`, boats: (d, t) => `Айлақтағы қайықтар: ${d} / ${t}`, snd: 'Дыбыс', mus: 'Теңіз',
-    buoy: n => `Шам қою · ${n}`, buoyNone: 'Шамдар бітті', letter: 'Хат', start: 'Маякты жағу',
+  kk: {title: 'Тыныш шығанақ', chapter: '1-тарау', night: n => `${n}-түн`, boats: (d, t) => `қайықтар ${d} / ${t}`, morning: 'Таң',
+    snd: 'Дыбыс', mus: 'Теңіз', buoy: n => `Шам қою · ${n}`, buoyNone: 'Шамдар бітті',
+    letter: 'Хат', start: 'Маякты жағу', welcome: 'Қайта келуіңмен', cont: n => `Жалғастыру: ${n}-түн`, contDay: 'Жалғастыру: таң', restart: 'Басынан бастау', restartSure: 'Сенімдісің бе? Тағы бас',
+    menuBack: 'Маяк сені күтіп тұр. Қайықтар тағы да үйге жол іздеп жүр.',
     introText: 'Маяк қырық жыл бойы сөнген жоқ. Енді ол сенікі. Түнде қайықтар тұман арқылы үйге жол іздейді, ал тек сенің жарығың оларға рифтерді көрсетеді. Оны жанып тұратындай ұста, сонда шығанақ өз адамдарын еске алады.',
     introSign: 'Әжең Айсұлу', h1: 'Сәулені саусақпен не тінтуірмен жүргіз. Қайықтар жарыққа жүзеді', h2: 'Рифтер тек сәуледе көрінеді. Қайықты айналып өткіз',
     h3: 'Шам қайықты орнында ұстайды, сен басқасын жүргізгенше', hBump: 'Қайық рифке тірелді. Айналып жарық түсір', hDock: 'Қайық айлақта',
     winTitle: 'Барлық қайық үйде', s1: 'Барлық қайық айлақта', s2: 'Рифке бірде-бір соқтығыс жоқ', s3: 'Бір шамнан артық емес',
-    cargo: 'Жүк: тақтай ×3, арқан ×1', quote: '«Маяк мәңгіге сөнді деп ойлап едім. Таңертең келіп, әжең туралы айтып беремін». — балықшы Берік', again: 'Қайта ойнау',
+    cargo: (p, r) => `Жүк: тақтай ×${p}` + (r ? `, арқан ×${r}` : ''), toDay: 'Таңды қарсы алу', again: 'Түнді қайта ойнау',
+    inv: (p, r) => `Қоймада: тақтай ${p} · арқан ${r}`, cost: (p, r) => `тақтай ${p}` + (r ? ` · арқан ${r}` : ''), build: 'Салу', built: 'Дайын',
+    b_pier: 'Айлақ', b_shed: 'Қойма', b_house: 'Беріктің үйі', next: n => `${n}-түн`, replay: 'Жүк үшін тағы бір түн',
+    peek: 'Аралды көру', unpeek: 'Таңға оралу',
+    berik: 'Балықшы Берік', chapterDone: '1-тарау аяқталды', toBeCont: 'Жалғасы жақында: құмырашы Мира және дауыл құпиясы.',
+    needMore: 'Құрылысқа жүк жетпейді. Тағы бір түн ойна, қайықтар көбірек әкеледі.',
+    notes: {
+      n1: '«Маяк мәңгіге сөнді деп ойлап едім. Айлақ мүлде шіріп кетті. Оны тақтаймен жөнде, сонда қайықтар жүк түсіре алады».',
+      n2: '«Бір ай бұрын әжеңе алыс аралдардан хат келді. Ол оны айлақта оқып, жылады, бірақ күліп тұрды».',
+      n3: '«Жиырма жыл бұрын дауыл екі айлақты да қиратты. Адамдар бірінен соң бірі кетті. Тек Айсұлу мен маяк қалды».',
+      n4: '«Мен де кетіп қалдым. Ұят. Бірақ сенің жарығыңды көргенде, үйге қайтатын уақыт келгенін түсіндім».',
+      n5: '«Бүгін түнде рифтердің арғы жағынан алыс отты көрдім. Біреу сенің маягыңа жауап беріп тұр».',
+      pier: '«Керемет айлақ! Әжең әр кеш сайын дәл сегізде маякқа көтерілетін. Бір ай бұрын ол ескі «Шағалаға» мініп теңізге шықты да, қайда кететінін айтпады».',
+      shed: '«Қоймада оның заттары: компас, ескі карталар және ол «алғашқы жарық» деп атаған шам. Картада мен білмейтін арал белгіленген».',
+      house: '«Үй үшін рақмет. Мен құмырашы Мираны шақырамын. Ол маяк қайта жанса, ораламын деп уәде берген».'
+    },
     aria: 'Тыныш шығанақ. Қайықтарды айлаққа жеткізу үшін маяк сәулесін жүргіз.'},
-  en: {title: 'Quiet Cove', night: n => `Night ${n}`, boats: (d, t) => `Boats at the pier: ${d} of ${t}`, snd: 'Sound', mus: 'Sea',
-    buoy: n => `Place a lantern · ${n}`, buoyNone: 'No lanterns left', letter: 'A letter', start: 'Light the lighthouse',
+  en: {title: 'Quiet Cove', chapter: 'Chapter 1', night: n => `Night ${n}`, boats: (d, t) => `boats ${d} of ${t}`, morning: 'Morning',
+    snd: 'Sound', mus: 'Sea', buoy: n => `Place a lantern · ${n}`, buoyNone: 'No lanterns left',
+    letter: 'A letter', start: 'Light the lighthouse', welcome: 'Welcome back', cont: n => `Continue: night ${n}`, contDay: 'Continue: morning', restart: 'Start over', restartSure: 'Sure? Tap again',
+    menuBack: 'The lighthouse is waiting. The boats are looking for their way home again.',
     introText: 'The lighthouse has not gone dark in forty years. Now it is yours. At night boats look for their way home through the fog, and only your light can show them the reefs. Keep it burning and the cove will remember its people.',
     introSign: 'Your grandmother Aisulu', h1: 'Guide the beam with your finger or mouse. Boats sail towards the light', h2: 'Reefs only show in the beam. Lead the boat around them',
     h3: 'A lantern keeps a boat in place while you guide another', hBump: 'A boat bumped a reef. Light a way around it', hDock: 'A boat reached the pier',
     winTitle: 'Every boat is home', s1: 'All boats at the pier', s2: 'No reef bumps', s3: 'One lantern or fewer',
-    cargo: 'Cargo: planks ×3, rope ×1', quote: '"I thought the lighthouse had gone dark for good. I\'ll drop by in the morning and tell you about your grandmother." — Berik the fisherman', again: 'Play again',
+    cargo: (p, r) => `Cargo: planks ×${p}` + (r ? `, rope ×${r}` : ''), toDay: 'Greet the morning', again: 'Replay the night',
+    inv: (p, r) => `In store: planks ${p} · rope ${r}`, cost: (p, r) => `planks ${p}` + (r ? ` · rope ${r}` : ''), build: 'Build', built: 'Done',
+    b_pier: 'Pier', b_shed: 'Shed', b_house: "Berik's house", next: n => `Night ${n}`, replay: 'One more night for cargo',
+    peek: 'View the island', unpeek: 'Back to morning',
+    berik: 'Berik the fisherman', chapterDone: 'Chapter 1 complete', toBeCont: 'Coming soon: Mira the potter and the secret of the storm.',
+    needMore: 'Not enough cargo for the buildings. Play another night and the boats will bring more.',
+    notes: {
+      n1: '"I thought the lighthouse had gone dark for good. The pier has rotted through. Fix it with planks so the boats can unload."',
+      n2: '"A month ago your grandmother got a letter from the far islands. She read it on the pier and cried, but she was smiling."',
+      n3: '"Twenty years ago a storm wrecked both piers. People left one by one. Only Aisulu and the lighthouse stayed."',
+      n4: '"I left too. I\'m ashamed of it. But when I saw your light, I knew it was time to come home."',
+      n5: '"Tonight I saw a distant fire beyond the reefs. Someone is answering your lighthouse."',
+      pier: '"A fine pier! Your grandmother climbed the lighthouse every evening at eight sharp. A month ago she sailed off in the old Seagull and didn\'t say where."',
+      shed: '"Her things are in the shed: a compass, old charts and the lantern she called the first light. The chart marks an island I don\'t know."',
+      house: '"Thank you for the house. I\'ll call Mira, the potter. She promised to come back if the lighthouse was lit again."'
+    },
     aria: 'Quiet Cove. Guide the lighthouse beam to bring the boats to the pier.'}
 };
 const LANG_KEY = 'tikho-lang', NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
@@ -123,38 +213,67 @@ const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); ret
 let L = 'ru'; try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
 if (!STR[L]) L = 'ru';
 const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
+const note = k => STR[L].notes[k];
 
-/* ---------- level ---------- */
-// positions are fractions of the screen; sizes scale with S
-const LEVEL = {
-  lighthouse: {x: .13, y: .84},
-  dock: {x: .52, y: .815},
-  boats: [{x: .3, delay: 0}, {x: .7, delay: 7}, {x: .5, delay: 15}],
-  rocksTall: [[.27, .3, 30], [.72, .25, 32], [.5, .44, 34], [.14, .52, 24], [.82, .5, 28], [.33, .63, 24], [.66, .66, 26], [.88, .74, 20], [.47, .17, 22]],
-  rocks: [[.3, .42, 34], [.41, .47, 28], [.53, .44, 38], [.66, .53, 30], [.2, .6, 32], [.6, .67, 26], [.82, .36, 36], [.47, .27, 30],
-          [.36, .63, 22], [.77, .66, 28], [.12, .4, 26], [.88, .55, 24]],
-  buoys: 2
-};
-let W = 0, H = 0, S = 1, DPR = 1, t = 0;
+/* ---------- save ---------- */
+const SAVE_KEY = 'quiet-cove-v2';
+const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
+let save = fresh();
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+/* ---------- world ---------- */
+let W = 0, H = 0, S = 1, DPR = 1, t = 0, mode = 'menu';
 let rocks = [], boats = [], buoys = [], spot = {x: 0, y: 0}, aim = {x: 0, y: 0}, lamp = {x: 0, y: 0}, dock = {x: 0, y: 0};
-let started = false, finished = false, bumps = 0, buoysLeft = LEVEL.buoys, buoysUsed = 0, elapsed = 0;
+let curNight = 1, bumps = 0, buoysLeft = 2, buoysUsed = 0, elapsed = 0, lastCargo = {p: 0, r: 0};
 const P = (fx, fy) => ({x: fx * W, y: fy * H});
+const LH = {x: .13, y: .84}, DOCK = {x: .52, y: .815};
+const tall = () => H > W * 1.15;
+const R_SPOT = () => Math.max(105 * S, 84), R_BUOY = () => Math.max(85 * S, 70), R_DOCK = () => Math.max(75 * S, 62);
+const ENTER_Y = () => Math.max(95 * S, 118);
 
-const rockSet = () => (H > W * 1.15 ? LEVEL.rocksTall : LEVEL.rocks);
-function layout() {
-  const lh = P(LEVEL.lighthouse.x, LEVEL.lighthouse.y); lamp = {x: lh.x, y: lh.y - 70 * S};
-  dock = P(LEVEL.dock.x, LEVEL.dock.y);
-  const set = rockSet();
-  if (rocks.length !== set.length || rocks.set !== set) { rocks = set.map((d, i) => ({x: 0, y: 0, r: 0, seen: 0, seed: i * 7 + 3})); rocks.set = set; }
-  rocks.forEach((r, i) => { const d = set[i]; r.x = d[0] * W; r.y = d[1] * H; r.r = d[2] * S; });
+// rock fields are generated from a seed and checked: every boat entry must have a path to the pier
+function canReach(rs, from, to) {
+  const G = Math.max(10, 12 * S), cols = Math.ceil(W / G) + 1, rows = Math.ceil(H / G) + 1, m = 14 * S;
+  const free = (c, r) => { const x = c * G, y = r * G; if (y > H * .9 && Math.abs(x - to.x) > 30 * S) return false; return !rs.some(k => Math.hypot(x - k.x, y - k.y) < k.r + m); };
+  const sc = Math.round(from.x / G), sr = Math.round(from.y / G), tc = Math.round(to.x / G), tr2 = Math.round(to.y / G);
+  const seen = new Uint8Array(cols * rows), q = [[sc, sr]]; seen[sr * cols + sc] = 1;
+  while (q.length) { const [c, r] = q.shift(); if (Math.abs(c - tc) <= 2 && Math.abs(r - tr2) <= 2) return true;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || seen[nr * cols + nc]) continue; seen[nr * cols + nc] = 1; if (free(nc, nr)) q.push([nc, nr]); } }
+  return false;
 }
-function reset() {
-  rocks = [];
-  layout();
-  boats = LEVEL.boats.map((b, i) => ({fx: b.x, x: b.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: b.delay, state: 'wait', lit: false, everLit: false, bump: 0, slot: i, ph: Math.random() * TAU}));
-  buoys = []; bumps = 0; buoysLeft = LEVEL.buoys; buoysUsed = 0; finished = false; elapsed = 0;
+function genRocks(n) {
+  const N = NIGHTS[n - 1], count = N.rocks[tall() ? 1 : 0], lh = P(LH.x, LH.y), dk = P(DOCK.x, DOCK.y);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const rnd = mulberry(n * 7919 + (tall() ? 31 : 0) + attempt * 104729), rs = [];
+    let tries = 0;
+    while (rs.length < count && tries++ < 600) {
+      const r = (20 + rnd() * 18) * S, x = (.06 + rnd() * .88) * W, y = (ENTER_Y() + 60 * S) + rnd() * (H * .8 - ENTER_Y() - 60 * S);
+      if (Math.hypot(x - lh.x, y - lh.y) < 150 * S || Math.hypot(x - dk.x, y - dk.y) < 120 * S) continue;
+      if (rs.some(k => Math.hypot(x - k.x, y - k.y) < k.r + r + N.gap * 10 * S)) continue;
+      rs.push({x, y, r});
+    }
+    const entries = boatXs(N.boats).map(fx => ({x: fx * W, y: ENTER_Y()}));
+    if (rs.length >= count - 1 && entries.every(e => canReach(rs, e, dk)))
+      return rs.map((k, i) => ({fx: k.x / W, fy: k.y / H, rs: k.r / S, r: k.r, x: k.x, y: k.y, seen: 0, seed: i * 7 + n}));
+  }
+  return [];
+}
+const boatXs = n => Array.from({length: n}, (_, i) => (i + 1) / (n + 1));
+function layout() {
+  const lh = P(LH.x, LH.y); lamp = {x: lh.x, y: lh.y - 70 * S}; dock = P(DOCK.x, DOCK.y);
+  for (const r of rocks) { r.x = r.fx * W; r.y = r.fy * H; r.r = r.rs * S; }
+}
+function startNight(n) {
+  curNight = n; mode = 'night'; document.body.classList.remove('day'); $('unpeek').hidden = true;
+  rocks = genRocks(n); layout(); rocks.tall = tall();
+  const N = NIGHTS[n - 1], xs = boatXs(N.boats), order = xs.map((x, i) => ({x, k: (i * 37 + n * 11) % 7})).sort((a, b) => a.k - b.k);
+  boats = order.map((o, i) => ({x: o.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: i * (n >= 4 ? 6 : 7), state: 'wait', lit: false, everLit: false, bump: 0, slot: 0, ph: Math.random() * TAU}));
+  buoys = []; bumps = 0; buoysLeft = 2; buoysUsed = 0; elapsed = 0;
   spot = P(.5, .45); aim = {...spot};
-  updateUI();
+  ['menu', 'win', 'day'].forEach(id => $(id).hidden = true); $('buoy').hidden = false;
+  save.phase = 'night'; save.night = n; persist();
+  updateUI(); if (n === 1) setHint('h1', 6);
 }
 
 /* ---------- audio ---------- */
@@ -182,44 +301,67 @@ function initAudio() {
 }
 function setSea(on) { seaOn = on; if (!ac) return; const n = ac.currentTime; sea.gain.cancelScheduledValues(n); sea.gain.setValueAtTime(sea.gain.value, n); sea.gain.linearRampToValueAtTime(on ? .45 : 0, n + (on ? 2.5 : .8)); }
 function bell(freq, vol = .15, delayS = 0, len = 2.8) {
-  if (!ac || !soundOn) return;
+  if (!ac || !soundOn || !isFinite(freq)) return;
   const t0 = ac.currentTime + delayS, g = ac.createGain();
   g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + len); g.connect(sfx);
   [[1, .9], [2.01, .2], [3.98, .05]].forEach(([m, v]) => { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = freq * m; og.gain.value = v; o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + len + .05); });
 }
-function knock() {
+function knock(f0 = 180) {
   if (!ac || !soundOn) return;
   const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'triangle'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + .2);
+  o.type = 'triangle'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f0 * .4, t0 + .2);
   g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(.4, t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3);
   o.connect(g); g.connect(sfx); o.start(t0); o.stop(t0 + .32);
 }
 
 /* ---------- ui ---------- */
-let hintTimer = 0, hintKey = '';
+let hintTimer = 0, hintKey = '', restartArmed = false;
 function setHint(k, secs = 5) { hintKey = k; $('hint').textContent = tr(k); $('hint').classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').classList.add('gone'), secs * 1000); }
 function updateUI() {
-  const docked = boats.filter(b => b.state === 'docked').length;
-  $('count').textContent = `${tr('night', 1)} · ${tr('boats', docked, boats.length)}`;
+  if (mode === 'night') {
+    const docked = boats.filter(b => b.state === 'docked').length;
+    $('count').textContent = `${tr('chapter')} · ${tr('night', curNight)} · ${tr('boats', docked, boats.length)}`;
+  } else if (mode === 'day') $('count').textContent = `${tr('chapter')} · ${tr('morning')} · ${tr('inv', save.planks, save.rope).replace(/^[^:]*: /, '')}`;
+  else $('count').textContent = tr('chapter');
   $('buoy').textContent = buoysLeft > 0 ? tr('buoy', buoysLeft) : tr('buoyNone');
-  $('buoy').disabled = buoysLeft <= 0 || !started || finished;
+  $('buoy').disabled = buoysLeft <= 0 || mode !== 'night';
+}
+function showMenu() {
+  mode = 'menu'; $('menu').hidden = false; $('buoy').hidden = true;
+  const first = save.phase === 'intro';
+  $('menuK').textContent = first ? tr('letter') : tr('chapter');
+  $('menuTitle').textContent = first ? tr('title') : tr('welcome');
+  $('menuText').textContent = first ? tr('introText') : tr('menuBack');
+  $('menuSign').textContent = first ? tr('introSign') : ''; $('menuSign').hidden = !first;
+  $('start').textContent = first ? tr('start') : (save.phase === 'day' || save.done ? tr('contDay') : tr('cont', save.night));
+  $('restart').hidden = first; restartArmed = false; $('restart').textContent = tr('restart');
 }
 function applyLang() {
   document.documentElement.lang = L; document.title = tr('title'); cv.setAttribute('aria-label', tr('aria'));
   $('title').textContent = tr('title'); $('snd').textContent = tr('snd'); $('mus').textContent = tr('mus'); $('lang').textContent = LABEL[NEXT[L]];
-  $('introK').textContent = tr('letter'); $('introTitle').textContent = tr('title'); $('introText').textContent = tr('introText'); $('introSign').textContent = tr('introSign');
-  $('start').textContent = tr('start'); $('again').textContent = tr('again');
+  $('toDay').textContent = tr('toDay'); $('again').textContent = tr('again'); $('peek').textContent = tr('peek'); $('unpeek').textContent = tr('unpeek');
   if (hintKey) $('hint').textContent = tr(hintKey);
-  if (finished) fillWin();
+  if (mode === 'menu') showMenu(); if (!$('win').hidden) fillWin(); if (mode === 'day') fillDay();
   updateUI();
 }
 $('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
 $('snd').addEventListener('click', () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (ac) sfx.gain.setTargetAtTime(soundOn ? .55 : 0, ac.currentTime, .1); });
 $('mus').addEventListener('click', () => { const on = !seaOn; $('mus').setAttribute('aria-pressed', on); initAudio(); setSea(on); });
-$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; updateUI(); setHint('h1', 6); bell(SCALE[4], .14); });
-$('again').addEventListener('click', () => { $('win').hidden = true; reset(); started = true; updateUI(); });
+$('start').addEventListener('click', () => {
+  initAudio(); bell(SCALE[4], .14);
+  if (save.phase === 'day' || save.done) showDay(); else startNight(save.night);
+});
+$('restart').addEventListener('click', () => {
+  if (!restartArmed) { restartArmed = true; $('restart').textContent = tr('restartSure'); return; }
+  save = fresh(); persist(); initAudio(); startNight(1);
+});
+$('again').addEventListener('click', () => { $('win').hidden = true; startNight(curNight); });
+$('toDay').addEventListener('click', () => { $('win').hidden = true; showDay(); });
+$('peek').addEventListener('click', () => { $('day').hidden = true; $('unpeek').hidden = false; $('unpeek').focus(); });
+$('unpeek').addEventListener('click', () => { $('unpeek').hidden = true; $('day').hidden = false; });
+$('nextNight').addEventListener('click', () => { const n = Math.min(save.night, NIGHTS.length); startNight(save.done ? NIGHTS.length : n); });
 $('buoy').addEventListener('click', () => {
-  if (buoysLeft <= 0 || finished) return;
+  if (buoysLeft <= 0 || mode !== 'night') return;
   buoys.push({x: spot.x, y: spot.y, fx: spot.x / W, fy: spot.y / H, born: t}); buoysLeft--; buoysUsed++; bell(SCALE[6], .12); updateUI();
 });
 document.querySelectorAll('.controls button, .bottom button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
@@ -227,33 +369,29 @@ document.querySelectorAll('.controls button, .bottom button').forEach(b => b.add
 /* ---------- input ---------- */
 let dragging = false;
 function setAim(e) { aim.x = clamp(e.clientX, 10, W - 10); aim.y = clamp(e.clientY, 10, H - 10); }
-cv.addEventListener('pointerdown', e => { if (!started) return; initAudio(); dragging = true; cv.setPointerCapture(e.pointerId); setAim(e); });
-cv.addEventListener('pointermove', e => { if (!started) return; if (dragging || e.pointerType === 'mouse') setAim(e); });
+cv.addEventListener('pointerdown', e => { if (mode !== 'night') return; initAudio(); dragging = true; cv.setPointerCapture(e.pointerId); setAim(e); });
+cv.addEventListener('pointermove', e => { if (mode !== 'night') return; if (dragging || e.pointerType === 'mouse') setAim(e); });
 const up = () => { dragging = false; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
-/* ---------- simulation ---------- */
-const R_SPOT = () => Math.max(105 * S, 84), R_BUOY = () => Math.max(85 * S, 70), R_DOCK = () => Math.max(75 * S, 62);
-const ENTER_Y = () => Math.max(95 * S, 118);
+/* ---------- night simulation ---------- */
 function inBeam(p) {
   if (dist(p, spot) < R_SPOT()) return true;
   const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1;
   const px = p.x - lamp.x, py = p.y - lamp.y, along = (px * dx + py * dy) / len;
   if (along < 0 || along > len) return false;
-  const off = Math.abs(px * dy - py * dx) / len, half = R_SPOT() * (along / len) * .9 + 8 * S;
-  return off < half;
+  return Math.abs(px * dy - py * dx) / len < R_SPOT() * (along / len) * .9 + 8 * S;
 }
-let hintsShown = new Set();
+const hintsShown = new Set();
 function hintOnce(k, secs) { if (hintsShown.has(k)) return; hintsShown.add(k); setHint(k, secs); }
 function update(dt) {
   t += dt;
   spot.x = lerp(spot.x, aim.x, 1 - Math.exp(-dt * 9)); spot.y = lerp(spot.y, aim.y, 1 - Math.exp(-dt * 9));
-  if (!started || finished) return;
+  if (mode !== 'night') return;
   elapsed += dt;
   for (const r of rocks) if (inBeam(r) || buoys.some(b => dist(b, r) < R_BUOY() + r.r)) r.seen = Math.min(1, r.seen + dt * 2);
-  if (elapsed > 9) hintOnce('h2', 6);
-  if (elapsed > 22 && buoysUsed === 0) hintOnce('h3', 6);
-
+  if (curNight === 1 && elapsed > 9) hintOnce('h2', 6);
+  if (curNight <= 2 && elapsed > 22 && buoysUsed === 0) hintOnce('h3', 6);
   for (const b of boats) {
     if (b.state === 'docked') { const s = slotPos(b.slot); b.x = lerp(b.x, s.x, 1 - Math.exp(-dt * 3)); b.y = lerp(b.y, s.y, 1 - Math.exp(-dt * 3)); b.a = lerp(b.a, -Math.PI / 2, 1 - Math.exp(-dt * 3)); continue; }
     if (b.state === 'wait') { if (elapsed >= b.delay) b.state = 'enter'; else continue; }
@@ -264,46 +402,86 @@ function update(dt) {
     else if (b.lit) target = spot;
     else {
       const nb = buoys.filter(o => dist(o, b) < R_BUOY()).sort((p, q) => dist(p, b) - dist(q, b))[0];
-      if (nb) { target = nb; stopAt = 22 * S; }
-      else if (dist(b, dock) < R_DOCK()) target = dock;
+      if (nb) { target = nb; stopAt = 22 * S; } else if (dist(b, dock) < R_DOCK()) target = dock;
     }
     if (b.lit && !b.everLit) { b.everLit = true; bell(SCALE[7], .07, 0, 1.8); }
     let want = 0;
     if (target) {
       const d = dist(b, target), ang = Math.atan2(target.y - b.y, target.x - b.x);
-      let da = ((ang - b.a + Math.PI * 3) % TAU) - Math.PI; b.a += clamp(da, -2.4 * dt, 2.4 * dt);
+      const da = ((ang - b.a + Math.PI * 3) % TAU) - Math.PI; b.a += clamp(da, -2.4 * dt, 2.4 * dt);
       want = d > stopAt + 4 ? 62 * S * clamp((d - stopAt) / (45 * S), .25, 1) * (Math.abs(da) > 1.4 ? .35 : 1) : 0;
       if (b.state === 'enter') want = 40 * S;
     }
     b.v = lerp(b.v, want, 1 - Math.exp(-dt * 2.5));
     const nx = b.x + Math.cos(b.a) * b.v * dt, ny = b.y + Math.sin(b.a) * b.v * dt;
     const hit = rocks.find(r => Math.hypot(nx - r.x, ny - r.y) < r.r + 11 * S);
-    if (hit) {
-      const ax = b.x - hit.x, ay = b.y - hit.y, l = Math.hypot(ax, ay) || 1;
-      b.x += ax / l * 7 * S; b.y += ay / l * 7 * S; b.v = 0; b.bump = .7; bumps++; hit.seen = 1; knock(); hintOnce('hBump', 4);
-    } else { b.x = nx; b.y = ny; }
+    if (hit) { const ax = b.x - hit.x, ay = b.y - hit.y, l = Math.hypot(ax, ay) || 1; b.x += ax / l * 7 * S; b.y += ay / l * 7 * S; b.v = 0; b.bump = .7; bumps++; hit.seen = 1; knock(); hintOnce('hBump', 4); }
+    else { b.x = nx; b.y = ny; }
     b.x = clamp(b.x, 14 * S, W - 14 * S); b.y = clamp(b.y, -40 * S, H * .9);
-    for (const o of boats) if (o !== b && o.state !== 'docked' && o.state !== 'wait') { const d = dist(o, b), m = 26 * S; if (d < m && d > 0) { const px = (b.x - o.x) / d * (m - d) * .5, py = (b.y - o.y) / d * (m - d) * .5; b.x += px; b.y += py; } }
+    for (const o of boats) if (o !== b && o.state !== 'docked' && o.state !== 'wait') { const d = dist(o, b), m = 26 * S; if (d < m && d > 0) { b.x += (b.x - o.x) / d * (m - d) * .5; b.y += (b.y - o.y) / d * (m - d) * .5; } }
     if (b.state === 'sea' && dist(b, dock) < 46 * S) {
       b.state = 'docked'; b.slot = boats.filter(o => o.state === 'docked').length - 1;
       [0, 4, 7].forEach((k, i) => bell(SCALE[k + 1], .1, i * .12, 3)); hintOnce('hDock', 3); updateUI();
-      if (boats.every(o => o.state === 'docked')) setTimeout(finish, 1400);
+      if (boats.every(o => o.state === 'docked')) setTimeout(finishNight, 1400);
     }
   }
 }
-function slotPos(i) { const side = i % 2 ? 1 : -1, row = Math.floor(i / 2); return {x: dock.x + side * 30 * S, y: dock.y + 24 * S + row * 34 * S}; }
-function finish() {
-  finished = true; updateUI(); fillWin(); $('win').hidden = false; $('again').focus();
+function slotPos(i) { const side = i % 2 ? 1 : -1, row = Math.floor(i / 2); return {x: dock.x + side * 30 * S, y: dock.y + 24 * S + row * 30 * S}; }
+const starList = () => [true, bumps === 0, buoysUsed <= 1];
+function finishNight() {
+  if (mode !== 'night') return;
+  mode = 'nightWin'; $('buoy').hidden = true;
+  const got = starList(), stars = got.filter(Boolean).length, N = NIGHTS[curNight - 1];
+  const first = !save.stars[curNight];
+  lastCargo = {p: boats.length + (stars - 1), r: first ? N.rope : 0};
+  save.planks += lastCargo.p; save.rope += lastCargo.r;
+  save.stars[curNight] = Math.max(save.stars[curNight] || 0, stars);
+  if (first) save.note = 'n' + curNight;
+  if (curNight === save.night && save.night < NIGHTS.length) save.night++;
+  save.phase = 'day'; persist();
+  fillWin(); $('win').hidden = false; $('toDay').focus();
   [0, 2, 4, 6, 8].forEach((k, i) => bell(SCALE[k], .1, i * .15, 3.2));
-  try { const best = JSON.parse(localStorage.getItem('quiet-cove-v1') || '{}'); best.night1 = Math.max(best.night1 || 0, starCount()); localStorage.setItem('quiet-cove-v1', JSON.stringify(best)); } catch (e) {}
 }
-const starCount = () => 1 + (bumps === 0 ? 1 : 0) + (buoysUsed <= 1 ? 1 : 0);
 function fillWin() {
-  $('winK').textContent = tr('night', 1); $('winTitle').textContent = tr('winTitle');
-  const got = [true, bumps === 0, buoysUsed <= 1];
+  const got = starList();
+  $('winK').textContent = `${tr('chapter')} · ${tr('night', curNight)}`; $('winTitle').textContent = tr('winTitle');
   $('stars').innerHTML = got.map(g => `<span class="${g ? '' : 'off'}">★</span>`).join('');
-  $('winList').innerHTML = [['s1', got[0]], ['s2', got[1]], ['s3', got[2]]].map(([k, g]) => `<li>${g ? '✓' : '·'} ${tr(k)}</li>`).join('') + `<li>${tr('cargo')}</li>`;
-  $('winQuote').textContent = tr('quote');
+  $('winList').innerHTML = [['s1', got[0]], ['s2', got[1]], ['s3', got[2]]].map(([k, g]) => `<li>${g ? '✓' : '·'} ${tr(k)}</li>`).join('') + `<li>${tr('cargo', lastCargo.p, lastCargo.r)}</li>`;
+}
+
+/* ---------- morning ---------- */
+let dayPops = {};
+function chapterComplete() { return BUILDS.every(b => save.built[b.id]) && !!save.stars[NIGHTS.length]; }
+function showDay() {
+  mode = 'day'; document.body.classList.add('day'); $('buoy').hidden = true;
+  ['menu', 'win'].forEach(id => $(id).hidden = true); $('day').hidden = false;
+  save.phase = 'day'; persist(); fillDay(); updateUI();
+}
+function fillDay() {
+  const done = chapterComplete();
+  if (done && !save.done) { save.done = true; persist(); }
+  $('dayK').textContent = tr('chapter'); $('dayTitle').textContent = done ? tr('chapterDone') : tr('morning');
+  const k = save.note;
+  $('dayNote').innerHTML = done ? `<b>${tr('berik')}</b>${tr('toBeCont')}` : (k ? `<b>${tr('berik')}</b>${note(k)}` : `<b>${tr('berik')}</b>${note('n1')}`);
+  $('inv').textContent = tr('inv', save.planks, save.rope);
+  $('builds').innerHTML = BUILDS.map(b => {
+    const has = !!save.built[b.id], can = !has && save.planks >= b.planks && save.rope >= b.rope;
+    return `<div class="build ${has ? 'done' : ''}"><div><div class="n">${tr('b_' + b.id)}</div><div class="c">${tr('cost', b.planks, b.rope)}</div></div>` +
+      `<button type="button" data-b="${b.id}" ${can ? '' : 'disabled'}>${has ? tr('built') : tr('build')}</button></div>`;
+  }).join('');
+  $('builds').querySelectorAll('button[data-b]').forEach(btn => btn.addEventListener('click', () => doBuild(btn.dataset.b)));
+  const allNights = !!save.stars[NIGHTS.length];
+  const nb = $('nextNight');
+  if (done) nb.textContent = tr('replay');
+  else if (allNights) nb.textContent = tr('replay');
+  else nb.textContent = tr('next', save.night);
+  if (allNights && !done && !BUILDS.some(b => !save.built[b.id] && save.planks >= b.planks && save.rope >= b.rope)) $('dayNote').innerHTML += `<br><br>${tr('needMore')}`;
+}
+function doBuild(id) {
+  const b = BUILDS.find(x => x.id === id); if (!b || save.built[id] || save.planks < b.planks || save.rope < b.rope) return;
+  save.planks -= b.planks; save.rope -= b.rope; save.built[id] = true; save.note = id; persist();
+  dayPops[id] = t; [0, 2, 4].forEach((k, i) => bell(SCALE[k + 2], .11, i * .1, 2.5)); knock(260);
+  fillDay(); updateUI();
 }
 
 /* ---------- drawing ---------- */
@@ -317,61 +495,96 @@ function drawBoat(b) {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(2 * s, 4 * s, 20 * s, 8 * s, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#7a5434'; ctx.beginPath(); ctx.moveTo(20 * s, 0); ctx.quadraticCurveTo(8 * s, -9 * s, -16 * s, -7 * s); ctx.lineTo(-16 * s, 7 * s); ctx.quadraticCurveTo(8 * s, 9 * s, 20 * s, 0); ctx.fill();
   ctx.fillStyle = '#a77a4f'; ctx.beginPath(); ctx.moveTo(15 * s, 0); ctx.quadraticCurveTo(6 * s, -5.5 * s, -12 * s, -4.5 * s); ctx.lineTo(-12 * s, 4.5 * s); ctx.quadraticCurveTo(6 * s, 5.5 * s, 15 * s, 0); ctx.fill();
-  ctx.fillStyle = '#e9e1cf'; ctx.beginPath(); ctx.moveTo(4 * s, -1 * s); ctx.lineTo(-8 * s, -10 * s); ctx.lineTo(-8 * s, 8 * s); ctx.closePath(); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#e9e1cf'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(4 * s, -1 * s); ctx.lineTo(-8 * s, -10 * s); ctx.lineTo(-8 * s, 8 * s); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
 }
 function glow(x, y, r, a, c = '255,217,138') { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
-function draw() {
-  // sea
+function drawLand(day) {
+  ctx.fillStyle = day ? '#6f9a5b' : '#1b2a22'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 12) ctx.lineTo(x, H * .905 + Math.sin(x * .012) * 6 * S + Math.sin(x * .031 + 1) * 3 * S);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = day ? 'rgba(240,222,170,.9)' : 'rgba(214,196,150,.22)'; ctx.fillRect(0, H * .9, W, 5 * S);
+  const lh = P(LH.x, LH.y);
+  ctx.fillStyle = day ? '#7ea866' : '#1f3127'; blob(lh.x, lh.y + 14 * S, 78 * S, 5, .12); ctx.fill();
+  if (day) { ctx.fillStyle = 'rgba(240,222,170,.8)'; ctx.lineWidth = 4 * S; ctx.strokeStyle = 'rgba(240,222,170,.7)'; blob(lh.x, lh.y + 14 * S, 78 * S, 5, .12); ctx.stroke(); }
+}
+function drawPier(day, fixed) {
+  const top = dock.y + 6 * S, bottom = H * .92, w = 24 * S;
+  ctx.fillStyle = day ? '#8a6a4a' : '#5b4130';
+  if (fixed || !day) { ctx.fillRect(dock.x - w / 2, top, w, bottom - top); }
+  else { for (let y = top; y < bottom; y += 11 * S) if (Math.sin(y * 1.7) > -.3) ctx.fillRect(dock.x - w / 2 + Math.sin(y) * 3 * S, y, w * (.6 + .4 * Math.abs(Math.sin(y * .7))), 7 * S); }
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1;
+  if (fixed || !day) for (let y = top + 6 * S; y < bottom - 2; y += 9 * S) { ctx.beginPath(); ctx.moveTo(dock.x - w / 2, y); ctx.lineTo(dock.x + w / 2, y); ctx.stroke(); }
+}
+function drawTower(day) {
+  const lh = P(LH.x, LH.y);
+  ctx.save(); ctx.translate(lh.x, lh.y);
+  ctx.fillStyle = '#f1ece0'; ctx.beginPath(); ctx.moveTo(-15 * S, 0); ctx.lineTo(-10 * S, -62 * S); ctx.lineTo(10 * S, -62 * S); ctx.lineTo(15 * S, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b2483a'; ctx.fillRect(-12.5 * S, -24 * S, 25 * S, 9 * S); ctx.fillRect(-11 * S, -47 * S, 22 * S, 8 * S);
+  ctx.fillStyle = day ? '#3b4252' : '#2c2f3a'; ctx.fillRect(-12 * S, -76 * S, 24 * S, 14 * S); ctx.beginPath(); ctx.moveTo(-14 * S, -76 * S); ctx.lineTo(0, -88 * S); ctx.lineTo(14 * S, -76 * S); ctx.fill();
+  ctx.restore();
+}
+function drawBuilding(id, x, y, pop) {
+  const s = S * (pop < 1 ? .4 + .6 * (1 - Math.pow(1 - pop, 3)) : 1);
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(40,50,30,.25)'; ctx.beginPath(); ctx.ellipse(0, 2 * s, 30 * s, 6 * s, 0, 0, TAU); ctx.fill();
+  if (id === 'shed') {
+    ctx.fillStyle = '#9b6b45'; ctx.fillRect(-24 * s, -30 * s, 48 * s, 30 * s); ctx.fillStyle = '#6e4a30'; ctx.beginPath(); ctx.moveTo(-28 * s, -30 * s); ctx.lineTo(0, -46 * s); ctx.lineTo(28 * s, -30 * s); ctx.fill();
+    ctx.fillStyle = '#5a3c26'; ctx.fillRect(-7 * s, -18 * s, 14 * s, 18 * s);
+  } else {
+    ctx.fillStyle = '#e9ddc6'; ctx.fillRect(-26 * s, -34 * s, 52 * s, 34 * s); ctx.fillStyle = '#4f7fa3'; ctx.beginPath(); ctx.moveTo(-31 * s, -34 * s); ctx.lineTo(0, -54 * s); ctx.lineTo(31 * s, -34 * s); ctx.fill();
+    ctx.fillStyle = '#7a5434'; ctx.fillRect(-6 * s, -20 * s, 12 * s, 20 * s); ctx.fillStyle = '#ffd98a'; ctx.fillRect(12 * s, -26 * s, 9 * s, 9 * s); ctx.fillRect(-21 * s, -26 * s, 9 * s, 9 * s);
+    ctx.fillStyle = '#b8b1a3'; ctx.fillRect(14 * s, -58 * s, 6 * s, 14 * s);
+    if (pop >= 1) { ctx.fillStyle = 'rgba(230,230,230,.5)'; for (let i = 0; i < 3; i++) { const k = (t * .3 + i / 3) % 1; ctx.beginPath(); ctx.arc(17 * s + Math.sin(k * 6) * 4 * s, -60 * s - k * 30 * s, (3 + k * 5) * s, 0, TAU); ctx.globalAlpha = 1 - k; ctx.fill(); } ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+}
+function drawDay() {
+  let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f7dcc0'); g.addColorStop(.35, '#a9d4e6'); g.addColorStop(1, '#5fa6c4'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.4 * S; ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { const y = H * .3 + (i * 97 % 1000) / 1000 * H * .6, x = ((i * 61 % 100) / 100 * W + t * (RM ? 3 : 9) * (1 + i % 3)) % (W + 80) - 40; ctx.beginPath(); ctx.arc(x, y, 16 * S, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  glow(W * .78, H * .12, 120 * S, .5, '255,240,200'); ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(W * .78, H * .12, 34 * S, 0, TAU); ctx.fill();
+  for (const r of rocks) { ctx.fillStyle = 'rgba(255,255,255,.35)'; blob(r.x, r.y, r.r * 1.2, r.seed, .15); ctx.fill(); ctx.fillStyle = '#6b7380'; blob(r.x, r.y, r.r, r.seed); ctx.fill(); ctx.fillStyle = '#8a93a0'; blob(r.x - r.r * .2, r.y - r.r * .25, r.r * .55, r.seed + 1); ctx.fill(); }
+  drawLand(true); drawPier(true, !!save.built.pier);
+  for (let i = 0; i < Math.min(5, NIGHTS[Math.min(save.night, NIGHTS.length) - 1].boats); i++) { const s = slotPos(i); if (save.built.pier || i < 2) drawBoat({x: s.x, y: s.y, a: -Math.PI / 2, ph: i}); }
+  const shore = H * .935;
+  if (save.built.shed) drawBuilding('shed', W * .29, shore, dayPops.shed ? (t - dayPops.shed) / .6 : 1);
+  if (save.built.house) drawBuilding('house', W * .4, shore, dayPops.house ? (t - dayPops.house) / .6 : 1);
+  drawTower(true);
+}
+function drawNight() {
   let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1b38'); g.addColorStop(1, '#0a2238'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(150,190,230,.07)'; ctx.lineWidth = 1.2 * S; ctx.lineCap = 'round';
   for (let i = 0; i < 26; i++) { const y = (i * 97 % 1000) / 1000 * H, x = ((i * 61 % 100) / 100 * W + t * (RM ? 3 : 8) * (1 + i % 3)) % (W + 80) - 40; ctx.beginPath(); ctx.arc(x, y, 18 * S, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
-  // rocks
   for (const r of rocks) {
     ctx.fillStyle = 'rgba(220,235,255,.10)'; blob(r.x, r.y, r.r * 1.25 + Math.sin(t * 1.2 + r.seed) * 1.5 * S, r.seed, .15); ctx.fill();
-    ctx.fillStyle = '#2b3240'; blob(r.x, r.y, r.r, r.seed); ctx.fill();
-    ctx.fillStyle = '#3d4657'; blob(r.x - r.r * .2, r.y - r.r * .25, r.r * .55, r.seed + 1); ctx.fill();
+    ctx.fillStyle = '#2b3240'; blob(r.x, r.y, r.r, r.seed); ctx.fill(); ctx.fillStyle = '#3d4657'; blob(r.x - r.r * .2, r.y - r.r * .25, r.r * .55, r.seed + 1); ctx.fill();
   }
-  // land: shore along the bottom and the lighthouse island
-  ctx.fillStyle = '#1b2a22'; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W; x += 12) ctx.lineTo(x, H * .905 + Math.sin(x * .012) * 6 * S + Math.sin(x * .031 + 1) * 3 * S);
-  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(214,196,150,.22)'; ctx.fillRect(0, H * .9, W, 4 * S);
-  const lh = P(LEVEL.lighthouse.x, LEVEL.lighthouse.y);
-  ctx.fillStyle = '#1f3127'; blob(lh.x, lh.y + 14 * S, 78 * S, 5, .12); ctx.fill();
-  // pier
-  ctx.fillStyle = '#5b4130'; ctx.fillRect(dock.x - 12 * S, dock.y + 6 * S, 24 * S, H * .92 - dock.y);
-  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (let y = dock.y + 12 * S; y < H * .91; y += 9 * S) { ctx.beginPath(); ctx.moveTo(dock.x - 12 * S, y); ctx.lineTo(dock.x + 12 * S, y); ctx.stroke(); }
-  // boats
+  drawLand(false); drawPier(false, true);
+  const shore = H * .935;
+  if (save.built.shed) drawBuilding('shed', W * .29, shore, 1);
+  if (save.built.house) drawBuilding('house', W * .4, shore, 1);
   for (const b of boats) if (b.state !== 'wait') drawBoat(b);
-  // lighthouse tower
-  ctx.save(); ctx.translate(lh.x, lh.y);
-  ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.moveTo(-15 * S, 0); ctx.lineTo(-10 * S, -62 * S); ctx.lineTo(10 * S, -62 * S); ctx.lineTo(15 * S, 0); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#b2483a'; ctx.fillRect(-12.5 * S, -24 * S, 25 * S, 9 * S); ctx.fillRect(-11 * S, -47 * S, 22 * S, 8 * S);
-  ctx.fillStyle = '#2c2f3a'; ctx.fillRect(-12 * S, -76 * S, 24 * S, 14 * S); ctx.beginPath(); ctx.moveTo(-14 * S, -76 * S); ctx.lineTo(0, -88 * S); ctx.lineTo(14 * S, -76 * S); ctx.fill();
-  ctx.restore();
-
-  // fog with light cut out
+  drawTower(false);
+  const live = mode === 'night' || mode === 'nightWin';
   fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
-  fctx.fillStyle = 'rgba(5,9,20,.96)'; fctx.fillRect(0, 0, W, H);
-  fctx.globalCompositeOperation = 'destination-out';
+  fctx.fillStyle = 'rgba(5,9,20,.96)'; fctx.fillRect(0, 0, W, H); fctx.globalCompositeOperation = 'destination-out';
   const cut = (x, y, r, a = 1) => { const gg = fctx.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, `rgba(0,0,0,${a})`); gg.addColorStop(.6, `rgba(0,0,0,${a * .75})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = gg; fctx.beginPath(); fctx.arc(x, y, r, 0, TAU); fctx.fill(); };
-  if (started) {
+  if (live) {
     const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = R_SPOT() * .9;
     const cg = fctx.createLinearGradient(lamp.x, lamp.y, spot.x, spot.y); cg.addColorStop(0, 'rgba(0,0,0,.25)'); cg.addColorStop(1, 'rgba(0,0,0,.7)');
     fctx.fillStyle = cg; fctx.beginPath(); fctx.moveTo(lamp.x + nx * 5 * S, lamp.y + ny * 5 * S); fctx.lineTo(spot.x + nx * w, spot.y + ny * w); fctx.lineTo(spot.x - nx * w, spot.y - ny * w); fctx.lineTo(lamp.x - nx * 5 * S, lamp.y - ny * 5 * S); fctx.closePath(); fctx.fill();
     cut(spot.x, spot.y, R_SPOT() * 1.15);
   }
-  cut(lamp.x, lamp.y + 60 * S, 120 * S, .85); cut(dock.x, dock.y + 20 * S, R_DOCK() * 1.2, .9);
+  cut(lamp.x, lamp.y + 60 * S, 120 * S, .85); cut(dock.x, dock.y + 20 * S, R_DOCK() * 1.2, .9); cut(W * .35, H * .91, 90 * S, save.built.house ? .6 : .2);
   for (const b of buoys) cut(b.x, b.y, R_BUOY() * (1 + .03 * Math.sin(t * 2 + b.born)), .85);
   for (const b of boats) if (b.state === 'docked') cut(b.x, b.y, 40 * S, .6);
   ctx.drawImage(fog, 0, 0, W, H);
-
-  // things that show through the fog
   for (const r of rocks) if (r.seen > 0) { ctx.strokeStyle = `rgba(200,220,255,${.16 * r.seen})`; ctx.lineWidth = 1.2 * S; ctx.setLineDash([3 * S, 4 * S]); blob(r.x, r.y, r.r + 4 * S, r.seed); ctx.stroke(); ctx.setLineDash([]); }
-  for (const b of boats) if (b.state !== 'wait') { const lx = b.x + Math.cos(b.a) * 6 * S, ly = b.y + Math.sin(b.a) * 6 * S; glow(lx, ly, 14 * S, b.lit ? .9 : .5); ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.arc(lx, ly, 2 * S, 0, TAU); ctx.fill(); if (b.bump > 0) { ctx.strokeStyle = `rgba(255,160,120,${b.bump})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, 24 * S + (0.7 - b.bump) * 20 * S, 0, TAU); ctx.stroke(); } }
+  for (const b of boats) if (b.state !== 'wait') { const lx = b.x + Math.cos(b.a) * 6 * S, ly = b.y + Math.sin(b.a) * 6 * S; glow(lx, ly, 14 * S, b.lit ? .9 : .5); ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.arc(lx, ly, 2 * S, 0, TAU); ctx.fill(); if (b.bump > 0) { ctx.strokeStyle = `rgba(255,160,120,${b.bump})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, 24 * S + (.7 - b.bump) * 20 * S, 0, TAU); ctx.stroke(); } }
   for (const b of buoys) { ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(b.x, b.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(b.x, b.y - 4 * S, 26 * S, .8); ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(b.x, b.y - 4 * S, 3 * S, 0, TAU); ctx.fill(); }
-  if (started) {
+  if (save.built.house) glow(W * .4, H * .91, 30 * S, .35);
+  if (live) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = R_SPOT() * .9;
     const bg = ctx.createLinearGradient(lamp.x, lamp.y, spot.x, spot.y); bg.addColorStop(0, 'rgba(255,220,150,.22)'); bg.addColorStop(1, 'rgba(255,220,150,.05)');
@@ -379,24 +592,30 @@ function draw() {
     glow(spot.x, spot.y, R_SPOT(), .12); ctx.restore();
     ctx.strokeStyle = 'rgba(255,230,170,.35)'; ctx.lineWidth = 1.5 * S; ctx.beginPath(); ctx.arc(spot.x, spot.y, R_SPOT() * .55, 0, TAU); ctx.stroke();
   }
-  glow(lamp.x, lamp.y, 40 * S, started ? .95 : .35); ctx.fillStyle = started ? '#fff6d8' : '#8a8270'; ctx.beginPath(); ctx.arc(lamp.x, lamp.y, 5 * S, 0, TAU); ctx.fill();
+  glow(lamp.x, lamp.y, 40 * S, live ? .95 : .35); ctx.fillStyle = live ? '#fff6d8' : '#8a8270'; ctx.beginPath(); ctx.arc(lamp.x, lamp.y, 5 * S, 0, TAU); ctx.fill();
   glow(dock.x, dock.y - 4 * S, 16 * S, .7); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(dock.x, dock.y - 4 * S, 2.5 * S, 0, TAU); ctx.fill();
 }
 
 /* ---------- loop ---------- */
 function resize() {
-  const ow = W, oh = H;
+  const ow = W, oh = H, wasTall = W ? tall() : null;
   DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; S = clamp(Math.min(W, H) / 820, .62, 1.35);
   cv.width = fog.width = Math.round(W * DPR); cv.height = fog.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (ow) { for (const b of boats) { b.x = b.x / ow * W; b.y = b.y / oh * H; } for (const b of buoys) { b.x = b.fx * W; b.y = b.fy * H; } spot.x = spot.x / ow * W; spot.y = spot.y / oh * H; aim = {...spot}; }
+  if (ow) {
+    for (const b of boats) { b.x = b.x / ow * W; b.y = b.y / oh * H; } for (const b of buoys) { b.x = b.fx * W; b.y = b.fy * H; }
+    spot.x = spot.x / ow * W; spot.y = spot.y / oh * H; aim = {...spot};
+    if (wasTall !== tall() && rocks.length) { rocks = genRocks(curNight); }
+  }
   layout();
 }
 addEventListener('resize', resize);
 let last = performance.now();
-function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
-resize(); reset(); applyLang(); $('start').focus();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if (mode === 'day') drawDay(); else drawNight(); requestAnimationFrame(frame); }
+resize();
+if (save.phase !== 'intro') { curNight = Math.min(save.night, NIGHTS.length); rocks = genRocks(curNight); layout(); }
+applyLang(); showMenu(); $('start').focus();
 requestAnimationFrame(frame);
-window.__cove = {get state() { return {boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, finished, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
+window.__cove = {get state() { return {mode, night: curNight, save: JSON.parse(JSON.stringify(save)), boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
 })();
 </script>
 </body>
