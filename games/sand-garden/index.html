@@ -25,6 +25,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
   padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
 .brand{min-width:0}
+.home{display:inline-block;margin:0 0 4px;font:700 .78rem var(--body);letter-spacing:.04em;color:inherit;opacity:.7;text-decoration:none;pointer-events:auto}
+.home:hover,.home:focus-visible{opacity:1;text-decoration:underline}
 .brand h1{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;margin:0;letter-spacing:.02em}
 .brand p{margin:.3rem 0 0;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
 .pill{font:600 .85rem var(--body);color:var(--ink);background:var(--tray);border:1px solid var(--edge);border-radius:999px;
@@ -44,12 +46,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
   width:min(calc(100vw - 32px),440px);text-align:center;font-family:var(--display);font-size:1.1rem;line-height:1.4;color:var(--ink);
   opacity:.85;pointer-events:none;transition:opacity 1.6s;text-shadow:0 0 12px rgba(255,250,235,.9)}
 .hint.gone{opacity:0}
-@media (max-width:420px){.tray .pill{padding:.5rem .6rem;font-size:.8rem}.hint{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}}
+@media (max-width:440px){.tray{gap:2px;padding:4px;flex-wrap:nowrap}.tray .sep{display:none}.tray .pill{padding:.5rem .55rem;font-size:.76rem;white-space:nowrap}.hint{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}}
+@media (max-width:360px){.tray .pill{padding:.45rem .4rem;font-size:.7rem}}
 </style>
 
 <canvas id="c" aria-label="Песок для сада камней. Проводи пальцем, чтобы рисовать граблями, ставь камни и мох."></canvas>
 <div class="hud">
   <div class="brand">
+    <a class="home" href="../../">← Tikho</a>
     <h1>Сад камней</h1>
     <p id="count">Песок ждёт первых линий</p>
   </div>
@@ -70,6 +74,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
 </div>
 
 <script>
+try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
 (() => {
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const countEl = document.getElementById('count'), hintEl = document.getElementById('hint');

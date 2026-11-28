@@ -25,6 +25,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crossh
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
   padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:2}
 .brand{min-width:0}
+.home{display:inline-block;margin:0 0 4px;font:700 .78rem var(--body);letter-spacing:.04em;color:inherit;opacity:.7;text-decoration:none;pointer-events:auto}
+.home:hover,.home:focus-visible{opacity:1;text-decoration:underline}
 .brand h1{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.1;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .brand p{margin:.3rem 0 0;color:var(--mist);font-size:.9rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 body.day .brand h1{color:#22303f;text-shadow:none} body.day .brand p{color:#3e5163;text-shadow:none}
@@ -35,7 +37,7 @@ body.day .brand h1{color:#22303f;text-shadow:none} body.day .brand p{color:#3e51
 .bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:8px;align-items:center;z-index:2}
 .lantern{font:700 .95rem var(--body);color:#1b1408;background:var(--warm);border:0;border-radius:999px;padding:.7rem 1.2rem;cursor:pointer;box-shadow:0 0 24px rgba(255,217,138,.35);white-space:nowrap}
 .lantern:disabled{opacity:.4;box-shadow:none;cursor:default}
-.hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);width:min(calc(100vw - 32px),460px);
+.hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);width:fit-content;max-width:min(calc(100vw - 32px),460px);background:rgba(8,12,26,.78);border:1px solid var(--edge);border-radius:14px;padding:8px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   text-align:center;font-family:var(--display);font-size:1.08rem;line-height:1.4;opacity:.9;pointer-events:none;transition:opacity 1.4s;text-shadow:0 0 12px rgba(0,0,0,.8);z-index:2}
 .hint.gone{opacity:0}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px 16px;background:rgba(4,7,16,.5);z-index:5;overflow-y:auto}
@@ -71,7 +73,7 @@ body.day .overlay .card{pointer-events:auto}
 <body>
 <canvas id="c" aria-label="Тихая бухта"></canvas>
 <div class="hud">
-  <div class="brand"><h1 id="title">Тихая бухта</h1><p id="count"></p></div>
+  <div class="brand"><a class="home" href="../../?from=cove">← Tikho</a><h1 id="title">Тихая бухта</h1><p id="count"></p></div>
   <div class="controls">
     <button class="pill" id="snd" type="button" aria-pressed="true">Звуки</button>
     <button class="pill" id="mus" type="button" aria-pressed="true">Море</button>
@@ -122,6 +124,7 @@ body.day .overlay .card{pointer-events:auto}
 </div>
 
 <script>
+try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
 (() => {
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -147,7 +150,7 @@ const BUILDS = [
 
 /* ---------- text ---------- */
 const STR = {
-  ru: {title: 'Тихая бухта', chapter: 'Глава 1', night: n => `Ночь ${n}`, boats: (d, t) => `лодки ${d} из ${t}`, morning: 'Утро',
+  ru: {title: 'Тихая бухта', chapter: 'Глава 1', night: n => `Ночь ${n}`, boats: (d, t) => `⛵ ${d}/${t}`, morning: 'Утро',
     snd: 'Звуки', mus: 'Море', buoy: n => `Поставить фонарь · ${n}`, buoyNone: 'Фонари закончились',
     letter: 'Письмо', start: 'Зажечь маяк', welcome: 'С возвращением', cont: n => `Продолжить: ночь ${n}`, contDay: 'Продолжить: утро', restart: 'Начать заново', restartSure: 'Точно? Нажми ещё раз',
     menuBack: 'Маяк ждёт тебя. Лодки снова ищут дорогу домой.',
@@ -176,7 +179,7 @@ const STR = {
       house: '«Спасибо за дом. Я позову Миру, гончарку. Она обещала вернуться, если маяк снова загорится».'
     },
     aria: 'Тихая бухта. Веди луч маяка, чтобы провести лодки к причалу.'},
-  kk: {title: 'Тыныш шығанақ', chapter: '1-тарау', night: n => `${n}-түн`, boats: (d, t) => `қайықтар ${d} / ${t}`, morning: 'Таң',
+  kk: {title: 'Тыныш шығанақ', chapter: '1-тарау', night: n => `${n}-түн`, boats: (d, t) => `⛵ ${d}/${t}`, morning: 'Таң',
     snd: 'Дыбыс', mus: 'Теңіз', buoy: n => `Шам қою · ${n}`, buoyNone: 'Шамдар бітті',
     letter: 'Хат', start: 'Маякты жағу', welcome: 'Қайта келуіңмен', cont: n => `Жалғастыру: ${n}-түн`, contDay: 'Жалғастыру: таң', restart: 'Басынан бастау', restartSure: 'Сенімдісің бе? Тағы бас',
     menuBack: 'Маяк сені күтіп тұр. Қайықтар тағы да үйге жол іздеп жүр.',
@@ -205,7 +208,7 @@ const STR = {
       house: '«Үй үшін рақмет. Мен құмырашы Мираны шақырамын. Ол маяк қайта жанса, ораламын деп уәде берген».'
     },
     aria: 'Тыныш шығанақ. Қайықтарды айлаққа жеткізу үшін маяк сәулесін жүргіз.'},
-  en: {title: 'Quiet Cove', chapter: 'Chapter 1', night: n => `Night ${n}`, boats: (d, t) => `boats ${d} of ${t}`, morning: 'Morning',
+  en: {title: 'Quiet Cove', chapter: 'Chapter 1', night: n => `Night ${n}`, boats: (d, t) => `⛵ ${d}/${t}`, morning: 'Morning',
     snd: 'Sound', mus: 'Sea', buoy: n => `Place a lantern · ${n}`, buoyNone: 'No lanterns left',
     letter: 'A letter', start: 'Light the lighthouse', welcome: 'Welcome back', cont: n => `Continue: night ${n}`, contDay: 'Continue: morning', restart: 'Start over', restartSure: 'Sure? Tap again',
     menuBack: 'The lighthouse is waiting. The boats are looking for their way home again.',
@@ -243,7 +246,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 const note = k => STR[L].notes[k];
 
 /* ---------- save ---------- */
-const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.7';
+const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.8';
 const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
@@ -298,7 +301,7 @@ function startNight(n) {
   const N = NIGHTS[n - 1], xs = boatXs(N.boats), order = xs.map((x, i) => ({x, k: (i * 37 + n * 11) % 7})).sort((a, b) => a.k - b.k);
   boats = order.map((o, i) => ({x: o.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: i * (n >= 4 ? 6 : 7), state: 'wait', lit: false, everLit: false, bump: 0, slot: 0, ph: Math.random() * TAU}));
   buoys = []; bumps = 0; buoysLeft = lanternsPerNight(); buoysUsed = 0; elapsed = 0; placing = false;
-  spot = P(.5, .45); aim = {...spot};
+  spot = {x: boats[0].x, y: ENTER_Y() + 70 * S}; aim = {...spot};
   ['menu', 'win', 'day'].forEach(id => $(id).hidden = true); $('buoy').hidden = false;
   save.phase = 'night'; save.night = n; persist();
   updateUI(); if (n === 1) setHint('h1', 6);
@@ -428,7 +431,7 @@ function setHint(k, secs = 5) { hintKey = k; $('hint').textContent = tr(k); $('h
 function updateUI() {
   if (mode === 'night') {
     const docked = boats.filter(b => b.state === 'docked').length;
-    $('count').textContent = `${tr('chapter')} · ${tr('night', curNight)} · ${tr('boats', docked, boats.length)}`;
+    $('count').textContent = `${tr('night', curNight)} · ${tr('boats', docked, boats.length)}`;
   } else if (mode === 'day') $('count').textContent = `${tr('chapter')} · ${tr('morning')} · ${tr('inv', save.planks, save.rope).replace(/^[^:]*: /, '')}`;
   else $('count').textContent = tr('chapter');
   $('buoy').textContent = placing ? tr('cancel') : buoysLeft > 0 ? tr('buoy', buoysLeft) : tr('buoyNone');
@@ -735,6 +738,7 @@ function drawNight() {
   for (const b of boats) if (b.state === 'docked') cut(b.x, b.y, 40 * S, .6);
   ctx.drawImage(fog, 0, 0, W, H);
   for (const r of rocks) if (r.seen > 0) { ctx.strokeStyle = `rgba(200,220,255,${.16 * r.seen})`; ctx.lineWidth = 1.2 * S; ctx.setLineDash([3 * S, 4 * S]); blob(r.x, r.y, r.r + 4 * S, r.seed); ctx.stroke(); ctx.setLineDash([]); }
+  for (const b of boats) if ((b.state === 'sea' || b.state === 'enter') && !b.lit) { const k = (t * .8 + b.ph) % 1; ctx.strokeStyle = `rgba(255,217,138,${.55 * (1 - k)})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, (14 + k * 26) * S, 0, TAU); ctx.stroke(); }
   for (const b of boats) if (b.state !== 'wait') { const lx = b.x + Math.cos(b.a) * 6 * S, ly = b.y + Math.sin(b.a) * 6 * S; glow(lx, ly, 14 * S, b.lit ? .9 : .5); ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.arc(lx, ly, 2 * S, 0, TAU); ctx.fill(); if (b.bump > 0) { ctx.strokeStyle = `rgba(255,160,120,${b.bump})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, 24 * S + (.7 - b.bump) * 20 * S, 0, TAU); ctx.stroke(); } }
   if (placing && hover) { ctx.globalAlpha = onWater(hover.x, hover.y) ? .55 : .2; ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(hover.x, hover.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(hover.x, hover.y - 4 * S, 22 * S, .7); ctx.globalAlpha = 1; }
   for (const b of buoys) { ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(b.x, b.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(b.x, b.y - 4 * S, 26 * S, .8); ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(b.x, b.y - 4 * S, 3 * S, 0, TAU); ctx.fill(); }

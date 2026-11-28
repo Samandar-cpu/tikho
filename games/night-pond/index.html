@@ -26,6 +26,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointe
   padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
   pointer-events:none}
 .brand{min-width:0}
+.home{display:inline-block;margin:0 0 4px;font:700 .78rem var(--body);letter-spacing:.04em;color:inherit;opacity:.7;text-decoration:none;pointer-events:auto}
+.home:hover,.home:focus-visible{opacity:1;text-decoration:underline}
 .brand h1{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;margin:0;letter-spacing:.02em;text-shadow:0 0 18px rgba(242,255,176,.22)}
 .brand p{margin:.3rem 0 0;color:var(--mist);font-size:.9rem;font-variant-numeric:tabular-nums}
 .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
@@ -42,6 +44,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointe
 <canvas id="c" aria-label="Ночной пруд. Нажимай на воду, чтобы будить светлячков, и на небо, чтобы запустить падающую звезду."></canvas>
 <div class="hud">
   <div class="brand">
+    <a class="home" href="../../">← Tikho</a>
     <h1>Ночной пруд</h1>
     <p id="count">На небе пока нет звёзд</p>
   </div>
@@ -54,6 +57,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointe
 <div class="hint" id="hint">Коснись воды, чтобы разбудить светлячков</div>
 
 <script>
+try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
 (() => {
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const countEl = document.getElementById('count'), hintEl = document.getElementById('hint');
