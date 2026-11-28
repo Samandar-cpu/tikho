@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Сад камней</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: the whole screen is the raked-sand bed; title top-left, sound top-right, a single tool tray at the bottom. Single light world by design. */
+:root{
+  --sand:#e8dcc4; --ink:#3b3328; --muted:#7a6c58; --moss:#5f7f3f; --stone:#6b665e;
+  --tray:rgba(255,250,240,.72); --edge:rgba(59,51,40,.14);
+  --display:"Philosopher",Georgia,serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--sand);color:var(--ink);font-family:var(--body);overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.brand{min-width:0}
+.brand h1{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;margin:0;letter-spacing:.02em}
+.brand p{margin:.3rem 0 0;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill{font:600 .85rem var(--body);color:var(--ink);background:var(--tray);border:1px solid var(--edge);border-radius:999px;
+  padding:.5rem .95rem;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s,opacity .2s}
+.pill:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.sound{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.sound .pill[aria-pressed="false"]{color:var(--muted);opacity:.75}
+.tray{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:calc(100vw - 32px);
+  padding:6px;border-radius:999px;background:var(--tray);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 24px rgba(59,51,40,.12)}
+.tray .pill{background:transparent;border-color:transparent;padding:.55rem .85rem}
+.tray .tool[aria-pressed="true"]{background:var(--moss);color:#fbf7ec}
+.tray .sep{width:1px;height:22px;background:var(--edge)}
+.tray .pill:disabled{opacity:.35;cursor:default}
+.hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);
+  width:min(calc(100vw - 32px),440px);text-align:center;font-family:var(--display);font-size:1.1rem;line-height:1.4;color:var(--ink);
+  opacity:.85;pointer-events:none;transition:opacity 1.6s;text-shadow:0 0 12px rgba(255,250,235,.9)}
+.hint.gone{opacity:0}
+@media (max-width:420px){.tray .pill{padding:.5rem .6rem;font-size:.8rem}.hint{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}}
+</style>
+
+<canvas id="c" aria-label="Песок для сада камней. Проводи пальцем, чтобы рисовать граблями, ставь камни и мох."></canvas>
+<div class="hud">
+  <div class="brand">
+    <h1>Сад камней</h1>
+    <p id="count">Песок ждёт первых линий</p>
+  </div>
+  <div class="sound">
+    <button class="pill" id="snd" type="button" aria-pressed="true">Звуки</button>
+    <button class="pill" id="mus" type="button" aria-pressed="false">Ветер</button>
+  </div>
+</div>
+<div class="hint" id="hint">Проведи пальцем по песку</div>
+<div class="tray" role="toolbar" aria-label="Инструменты">
+  <button class="pill tool" type="button" data-tool="rake" aria-pressed="true">Грабли</button>
+  <button class="pill tool" type="button" data-tool="stone" aria-pressed="false">Камень</button>
+  <button class="pill tool" type="button" data-tool="moss" aria-pressed="false">Мох</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="pill" id="undo" type="button" disabled>Назад</button>
+  <button class="pill" id="clear" type="button">Разровнять</button>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const countEl = document.getElementById('count'), hintEl = document.getElementById('hint');
+const undoBtn = document.getElementById('undo'), clearBtn = document.getElementById('clear');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+let W = 0, H = 0, DPR = 1, S = 1, t = 0;
+let actions = [], cleared = null;   // cleared = actions saved by the last "Разровнять", restorable with "Назад"
+let tool = 'rake';
+const sandBase = document.createElement('canvas'), groove = document.createElement('canvas');
+const sctx = sandBase.getContext('2d'), gctx = groove.getContext('2d');
+const TINES = 5, SP = () => 7 * S, STEP = 5;
+
+/* ---------- storage ---------- */
+const KEY = 'sand-garden-v1';
+function save() { try { localStorage.setItem(KEY, JSON.stringify({actions})); } catch (e) {} }
+function load(d) {
+  try { d = d || JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+  if (d && Array.isArray(d.actions)) actions = d.actions.filter(a => a && (a.t === 'rake' ? Array.isArray(a.pts) : isFinite(a.x)));
+}
+
+/* ---------- sand ---------- */
+function buildSand() {
+  sandBase.width = groove.width = Math.round(W * DPR); sandBase.height = groove.height = Math.round(H * DPR);
+  sctx.setTransform(DPR, 0, 0, DPR, 0, 0); gctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  sctx.fillStyle = '#e8dcc4'; sctx.fillRect(0, 0, W, H);
+  const tile = document.createElement('canvas'); tile.width = tile.height = 160;
+  const tc = tile.getContext('2d'), img = tc.createImageData(160, 160), r = mulberry(7);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = r(), dark = v < .5;
+    img.data[i] = dark ? 140 : 255; img.data[i + 1] = dark ? 115 : 250; img.data[i + 2] = dark ? 80 : 238; img.data[i + 3] = (Math.abs(v - .5) * 2) ** 3 * 70;
+  }
+  tc.putImageData(img, 0, 0);
+  sctx.fillStyle = sctx.createPattern(tile, 'repeat'); sctx.fillRect(0, 0, W, H);
+  const g = sctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
+  g.addColorStop(0, 'rgba(255,248,230,.18)'); g.addColorStop(1, 'rgba(110,85,50,.22)');
+  sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
+}
+
+/* ---------- grooves ---------- */
+const P = p => [p[0] * W, p[1] * H];
+function segNormal(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }
+function normalAt(pts, i) {
+  const n1 = i > 0 ? segNormal(pts[i - 1], pts[i]) : null, n2 = i < pts.length - 1 ? segNormal(pts[i], pts[i + 1]) : null;
+  if (!n1) return n2; if (!n2) return n1;
+  const x = n1[0] + n2[0], y = n1[1] + n2[1], l = Math.hypot(x, y);
+  return l < .3 ? n2 : [x / l, y / l];
+}
+function nearStone(x, y, stones) { for (const s of stones) if (Math.hypot(x - s.x * W, y - s.y * H) < s.r * Math.min(W, H) + 5 * S) return true; return false; }
+function drawSegments(pts, from, to, stones) {   // pts in px; draws segments [from, to)
+  const sp = SP(), half = (TINES - 1) / 2;
+  const layers = [['rgba(115,88,52,.38)', 2.4 * S, .9 * S], ['rgba(255,251,240,.6)', 1.5 * S, -.9 * S]];
+  for (const [col, lw, o] of layers) {
+    gctx.strokeStyle = col; gctx.lineWidth = lw; gctx.lineCap = 'round'; gctx.beginPath();
+    for (let i = from; i < to; i++) {
+      const a = pts[i], b = pts[i + 1], na = normalAt(pts, i), nb = normalAt(pts, i + 1);
+      for (let k = -half; k <= half; k++) {
+        const ax = a[0] + na[0] * k * sp, ay = a[1] + na[1] * k * sp, bx = b[0] + nb[0] * k * sp, by = b[1] + nb[1] * k * sp;
+        if (nearStone(ax, ay, stones) || nearStone(bx, by, stones)) continue;
+        gctx.moveTo(ax + o, ay + o); gctx.lineTo(bx + o, by + o);
+      }
+    }
+    gctx.stroke();
+  }
+}
+function ring(cx, cy, r) {
+  for (const [col, lw, o] of [['rgba(115,88,52,.38)', 2.4 * S, .9 * S], ['rgba(255,251,240,.6)', 1.5 * S, -.9 * S]]) {
+    gctx.strokeStyle = col; gctx.lineWidth = lw; gctx.beginPath(); gctx.arc(cx + o, cy + o, r, 0, TAU); gctx.stroke();
+  }
+}
+function stoneRings(s) {
+  const cx = s.x * W, cy = s.y * H, r = s.r * Math.min(W, H), sp = SP();
+  gctx.save(); gctx.beginPath(); gctx.arc(cx, cy, r + sp * 4.5, 0, TAU); gctx.clip();
+  gctx.drawImage(sandBase, 0, 0, W, H); gctx.restore();
+  for (let k = 1; k <= 4; k++) ring(cx, cy, r + k * sp);
+}
+function replay() {
+  gctx.drawImage(sandBase, 0, 0, W, H);
+  const stones = [];
+  for (const a of actions) {
+    if (a.t === 'rake') { const pts = a.pts.map(P); drawSegments(pts, 0, pts.length - 1, stones); }
+    else if (a.t === 'stone') { stones.push(a); stoneRings(a); }
+  }
+}
+
+/* ---------- objects ---------- */
+function stoneShape(s) {
+  const r = mulberry(s.seed), R = s.r * Math.min(W, H), n = 9, pts = [];
+  const squash = .72 + r() * .25, rot = r() * TAU;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, rr = R * (.82 + r() * .3); pts.push([Math.cos(a) * rr, Math.sin(a) * rr * squash]); }
+  return {pts, rot, tone: r(), spot: [r() - .5, r() - .5]};
+}
+function blob(c, pts) {
+  const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = pts.length;
+  let s = m(pts[n - 1], pts[0]); c.beginPath(); c.moveTo(s[0], s[1]);
+  for (let i = 0; i < n; i++) { const q = m(pts[i], pts[(i + 1) % n]); c.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); }
+  c.closePath();
+}
+const shapes = new Map();
+function drawStone(s, alpha = 1, drop = 0) {
+  let sh = shapes.get(s); if (!sh) { sh = stoneShape(s); shapes.set(s, sh); }
+  const R = s.r * Math.min(W, H), x = s.x * W, y = s.y * H;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+  ctx.save(); ctx.translate(R * .12, R * .2 + drop * .3); ctx.rotate(sh.rot); ctx.scale(1.08, 1.08); blob(ctx, sh.pts); ctx.fillStyle = 'rgba(70,52,28,.22)'; ctx.fill(); ctx.restore();
+  ctx.translate(0, -drop); ctx.rotate(sh.rot); blob(ctx, sh.pts);
+  const l = 150 + sh.tone * 30 | 0, d = 78 + sh.tone * 22 | 0;
+  const g = ctx.createRadialGradient(-R * .35, -R * .4, R * .1, 0, 0, R * 1.1);
+  g.addColorStop(0, `rgb(${l},${l - 6},${l - 14})`); g.addColorStop(1, `rgb(${d},${d - 4},${d - 10})`);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,250,.12)'; ctx.beginPath(); ctx.ellipse(sh.spot[0] * R * .5 - R * .2, sh.spot[1] * R * .4 - R * .25, R * .28, R * .14, -.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawMoss(m, grow = 1) {
+  const r = mulberry(m.seed), R = 24 * S, cols = ['#4d6b33', '#5f7f3f', '#6f8f4e', '#83a35c', '#93b26a'];
+  const x = m.x * W, y = m.y * H, n = 16;
+  for (let i = 0; i < n; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * R, rad = (3 + r() * 6) * S * grow, c = cols[r() * cols.length | 0];
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .8, rad, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,230,.18)';
+  for (let i = 0; i < 6; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R * .8; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d - S, y + Math.sin(a) * d * .8 - S, 1.6 * S * grow, 0, TAU); ctx.fill(); }
+}
+
+/* ---------- audio ---------- */
+let ac = null, sfx, amb, rakeGain, rakeFilter, soundOn = true, windOn = false, windBuilt = false, noiseBuf;
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16].map(s => 523.25 * Math.pow(2, s / 12));
+function initAudio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC();
+  sfx = ac.createGain(); sfx.gain.value = soundOn ? .6 : 0; sfx.connect(ac.destination);
+  amb = ac.createGain(); amb.gain.value = 0; amb.connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); let last = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .04 * w) / 1.04; d[i] = w * .6 + last * 3; }
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  rakeFilter = ac.createBiquadFilter(); rakeFilter.type = 'bandpass'; rakeFilter.frequency.value = 1400; rakeFilter.Q.value = .7;
+  rakeGain = ac.createGain(); rakeGain.gain.value = 0;
+  src.connect(rakeFilter); rakeFilter.connect(rakeGain); rakeGain.connect(sfx); src.start();
+}
+function thud(size) {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = 150 - size * 60;
+  o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * .45, t0 + .25);
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(.55, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4);
+  o.connect(g); g.connect(sfx); o.start(t0); o.stop(t0 + .45);
+  const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+  n.buffer = noiseBuf; nf.type = 'lowpass'; nf.frequency.value = 900;
+  ng.gain.setValueAtTime(.35, t0); ng.gain.exponentialRampToValueAtTime(.0001, t0 + .18);
+  n.connect(nf); nf.connect(ng); ng.connect(sfx); n.start(t0, Math.random()); n.stop(t0 + .2);
+}
+function puff() {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = .8;
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(.25, t0 + .04); g.gain.exponentialRampToValueAtTime(.0001, t0 + .35);
+  n.connect(f); f.connect(g); g.connect(sfx); n.start(t0, Math.random()); n.stop(t0 + .4);
+}
+function chime(freq, vol = .08, out = amb) {
+  if (!ac) return;
+  const t0 = ac.currentTime, g = ac.createGain();
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + 4);
+  g.connect(out);
+  [[1, 1], [2.76, .25], [5.4, .08]].forEach(([m, v]) => { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = freq * m; og.gain.value = v; o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + 4.1); });
+}
+function buildWind() {
+  windBuilt = true;
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+  const g = ac.createGain(); g.gain.value = .5;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .07; lg.gain.value = .35;
+  lfo.connect(lg); lg.connect(g.gain);
+  const lfo2 = ac.createOscillator(), lg2 = ac.createGain(); lfo2.frequency.value = .045; lg2.gain.value = 180;
+  lfo2.connect(lg2); lg2.connect(lp.frequency);
+  src.connect(lp); lp.connect(g); g.connect(amb); src.start(); lfo.start(); lfo2.start();
+}
+function setWind(on) {
+  windOn = on; initAudio(); if (!ac) return;
+  if (on && !windBuilt) buildWind();
+  const now = ac.currentTime; amb.gain.cancelScheduledValues(now); amb.gain.setValueAtTime(amb.gain.value, now);
+  amb.gain.linearRampToValueAtTime(on ? .5 : 0, now + (on ? 2.5 : 1));
+}
+
+/* ---------- ui ---------- */
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; }
+function updateUI() {
+  const st = actions.filter(a => a.t === 'stone').length, ms = actions.filter(a => a.t === 'moss').length, rk = actions.filter(a => a.t === 'rake').length;
+  if (!actions.length) countEl.textContent = 'Песок ждёт первых линий';
+  else {
+    const parts = [];
+    if (rk) parts.push(`${rk} ${plural(rk, 'линия', 'линии', 'линий')}`);
+    if (st) parts.push(`${st} ${plural(st, 'камень', 'камня', 'камней')}`);
+    if (ms) parts.push(`${ms} ${plural(ms, 'островок', 'островка', 'островков')} мха`);
+    countEl.textContent = parts.join(' · ');
+  }
+  undoBtn.disabled = !actions.length && !cleared;
+  clearBtn.disabled = !actions.length;
+}
+let hintTimer = 0;
+function setHint(text, secs) { hintEl.textContent = text; hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.add('gone'), secs * 1000); }
+const hintsShown = new Set();
+function hintOnce(key, text, secs = 5) { if (hintsShown.has(key)) return; hintsShown.add(key); setHint(text, secs); }
+
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('.tool').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (tool === 'stone') hintOnce('stone', 'Коснись песка, чтобы положить камень. Вокруг него появятся круги');
+  if (tool === 'moss') hintOnce('moss', 'Мох красиво смотрится у камней');
+}));
+undoBtn.addEventListener('click', () => {
+  if (clearing) return;
+  if (!actions.length && cleared) { actions = cleared; cleared = null; }
+  else { actions.pop(); }
+  replay(); save(); updateUI();
+});
+clearBtn.addEventListener('click', () => {
+  if (!actions.length || clearing) return;
+  initAudio(); clearing = {p: 0};
+  if (ac && soundOn) { const now = ac.currentTime; rakeGain.gain.cancelScheduledValues(now); rakeGain.gain.setTargetAtTime(.22, now, .1); rakeGain.gain.setTargetAtTime(0, now + 1.1, .2); }
+});
+const sndBtn = document.getElementById('snd'), musBtn = document.getElementById('mus');
+sndBtn.addEventListener('click', () => { soundOn = !soundOn; sndBtn.setAttribute('aria-pressed', soundOn); initAudio(); if (ac) sfx.gain.setTargetAtTime(soundOn ? .6 : 0, ac.currentTime, .1); });
+musBtn.addEventListener('click', () => { const on = !windOn; musBtn.setAttribute('aria-pressed', on); setWind(on); });
+
+/* ---------- input ---------- */
+let stroke = null, drawn = 0, lastMove = 0, speedTarget = 0;
+const pops = [];   // short drop / grow animations for new stones and moss
+cv.addEventListener('pointerdown', e => {
+  if (clearing) return;
+  initAudio(); cleared = null;
+  const x = e.clientX, y = e.clientY;
+  if (tool === 'rake') {
+    cv.setPointerCapture(e.pointerId);
+    stroke = {t: 'rake', pts: [[x / W, y / H]]}; drawn = 0; lastMove = performance.now();
+  } else if (tool === 'stone') {
+    const s = {t: 'stone', x: +(x / W).toFixed(4), y: +(y / H).toFixed(4), r: +(.022 + Math.random() * .03).toFixed(4), seed: Math.random() * 1e9 | 0};
+    actions.push(s); stoneRings(s); pops.push({o: s, p: 0}); thud(s.r / .052);
+    hintOnce('stone-done', 'Попробуй провести граблями вокруг камня', 5);
+  } else {
+    const m = {t: 'moss', x: +(x / W).toFixed(4), y: +(y / H).toFixed(4), seed: Math.random() * 1e9 | 0};
+    actions.push(m); pops.push({o: m, p: 0}); puff();
+  }
+  if (tool !== 'rake') { trim(); save(); updateUI(); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!stroke) return;
+  const pts = stroke.pts, lp = P(pts[pts.length - 1]), x = e.clientX, y = e.clientY, d = Math.hypot(x - lp[0], y - lp[1]);
+  if (d < STEP * S) return;
+  const now = performance.now(), dt = Math.max(1, now - lastMove); lastMove = now;
+  speedTarget = clamp(d / dt * 1000 / 1400, 0, 1);
+  pts.push([+(x / W).toFixed(4), +(y / H).toFixed(4)]);
+  if (pts.length >= 3) { const px = pts.map(P), stones = actions.filter(a => a.t === 'stone'); drawSegments(px, drawn, pts.length - 2, stones); drawn = pts.length - 2; }
+});
+function endStroke() {
+  if (!stroke) return;
+  const pts = stroke.pts;
+  if (pts.length > 1) {
+    const px = pts.map(P), stones = actions.filter(a => a.t === 'stone'); drawSegments(px, drawn, pts.length - 1, stones);
+    actions.push(stroke); trim(); save(); updateUI();
+    const n = actions.filter(a => a.t === 'rake').length;
+    if (n === 2 && !actions.some(a => a.t !== 'rake')) hintOnce('tools', 'Внизу есть камни и мох. Попробуй их', 6);
+  }
+  stroke = null; speedTarget = 0;
+}
+cv.addEventListener('pointerup', endStroke); cv.addEventListener('pointercancel', endStroke);
+[sndBtn, musBtn, ...document.querySelectorAll('.tray button')].forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
+function trim() {   // keep the saved garden small
+  let rakes = actions.filter(a => a.t === 'rake').length;
+  while (rakes > 350) { const i = actions.findIndex(a => a.t === 'rake'); actions.splice(i, 1); rakes--; }
+}
+
+/* ---------- petals ---------- */
+const petals = RM ? [] : Array.from({length: 4}, (_, i) => newPetal(i * .25));
+function newPetal(off = 0) { return {x: -0.05 - off, y: Math.random() * .8 + .05, vx: .012 + Math.random() * .01, vy: .002 + Math.random() * .004, rot: Math.random() * TAU, vr: (Math.random() - .5) * 1.2, ph: Math.random() * TAU, s: .7 + Math.random() * .5}; }
+function drawPetal(p) {
+  const x = p.x * W, y = p.y * H + Math.sin(t * .8 + p.ph) * 10, r = 6 * S * p.s;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.scale(1, .55 + .45 * Math.sin(t * 1.3 + p.ph));
+  ctx.fillStyle = 'rgba(70,52,28,.12)'; ctx.beginPath(); ctx.ellipse(3, 5, r, r * .6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f1c6cf'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * .6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-r * .3, -r * .15, r * .45, r * .2, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let clearing = null, chimeTimer = 4;
+function frame(now) {
+  const dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now; t += dt;
+
+  if (ac && !clearing) {
+    if (stroke && performance.now() - lastMove > 90) speedTarget *= .8;
+    rakeGain.gain.setTargetAtTime(soundOn ? speedTarget * .22 : 0, ac.currentTime, .05);
+    rakeFilter.frequency.setTargetAtTime(1100 + speedTarget * 900, ac.currentTime, .1);
+  }
+  if (windOn && ac) { chimeTimer -= dt; if (chimeTimer <= 0) { chime(SCALE[Math.random() * SCALE.length | 0], .06); chimeTimer = 4 + Math.random() * 7; } }
+
+  if (clearing) {
+    clearing.p = Math.min(1, clearing.p + dt / 1.3);
+    const sx = clearing.p * W;
+    gctx.save(); gctx.beginPath(); gctx.rect(0, 0, sx, H); gctx.clip(); gctx.drawImage(sandBase, 0, 0, W, H); gctx.restore();
+    if (clearing.p >= 1) { cleared = actions; actions = []; clearing = null; shapes.clear(); save(); updateUI(); setHint('Чистый песок. «Назад» вернёт прошлый сад', 4); }
+  }
+
+  ctx.drawImage(groove, 0, 0, W, H);
+  const sweepX = clearing ? clearing.p * W : -1;
+  for (const a of actions) {
+    if (a.t === 'rake') continue;
+    if (clearing && a.x * W < sweepX) continue;
+    const pop = pops.find(p => p.o === a), p = pop ? pop.p : 1;
+    if (a.t === 'stone') drawStone(a, Math.min(1, p * 3), (1 - p) * (1 - p) * 30 * S);
+    else drawMoss(a, .3 + .7 * (1 - (1 - p) ** 3));
+  }
+  for (let i = pops.length - 1; i >= 0; i--) { pops[i].p += dt / .5; if (pops[i].p >= 1) pops.splice(i, 1); }
+  if (clearing) {
+    const g = ctx.createLinearGradient(sweepX - 60, 0, sweepX + 10, 0);
+    g.addColorStop(0, 'rgba(255,250,235,0)'); g.addColorStop(1, 'rgba(255,250,235,.55)');
+    ctx.fillStyle = g; ctx.fillRect(sweepX - 60, 0, 70, H);
+  }
+  for (const p of petals) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.x > 1.08 || p.y > 1.05) Object.assign(p, newPetal());
+    drawPetal(p);
+  }
+  requestAnimationFrame(frame);
+}
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  S = clamp(Math.min(W, H) / 720, .75, 1.35);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  buildSand(); shapes.clear(); replay();
+}
+let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(resize, 120); });
+
+function start(data) {
+  load(data && Array.isArray(data.actions) ? data : null);
+  resize(); updateUI(); setHint(actions.length ? 'Твой сад на месте. Продолжай' : 'Проведи пальцем по песку', 6);
+  requestAnimationFrame(frame);
+}
+try { window.claude?.hot?.snapshot?.(() => ({actions})); } catch (e) {}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</html>
