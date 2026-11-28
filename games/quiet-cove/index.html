@@ -60,6 +60,8 @@ body.day .overlay .card{pointer-events:auto}
 .build button:disabled{background:#cdbf9f;color:#7a6a4f;cursor:default}
 .build.done{opacity:.75} .build.done .n::after{content:" ✓";color:#4f7a45}
 .btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:#2b2318;color:var(--paper);cursor:pointer}
+.btn.reward{background:#d9a441;color:#2b2318}
+.btn.reward::before{content:"▶ ";font-size:.8em}
 .btn.ghost{background:transparent;color:#6b5a40;border:1px solid #cdbf9f}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ver{margin:12px 0 0!important;font:600 .75rem var(--body)!important;color:#a8987a;text-align:right}
@@ -95,7 +97,17 @@ body.day .overlay .card{pointer-events:auto}
     <h2 id="winTitle">Все лодки дома</h2>
     <div class="stars" id="stars"></div>
     <ul id="winList"></ul>
+    <div class="btns" style="margin-bottom:10px"><button class="btn reward" id="wind" type="button" hidden>Попутный ветер: груз ×2</button></div>
     <div class="btns"><button class="btn" id="toDay" type="button">Встретить утро</button><button class="btn ghost" id="again" type="button">Переиграть ночь</button></div>
+  </div>
+</div>
+<div class="overlay" id="gift" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+    <div class="k" id="giftK">Подарок дня</div>
+    <h2 id="giftTitle">Ящик у причала</h2>
+    <p id="giftText"></p>
+    <ul id="giftList"></ul>
+    <div class="btns"><button class="btn" id="giftTake" type="button">Забрать</button><button class="btn reward" id="giftDouble" type="button" hidden>Удвоить</button></div>
   </div>
 </div>
 <div class="overlay" id="day" hidden>
@@ -150,6 +162,7 @@ const STR = {
     peek: 'Посмотреть остров', unpeek: 'Вернуться к утру',
     ver: v => `Версия ${v}`, cancel: 'Отмена', hPlace: 'Коснись моря там, где нужен фонарь', hWater: 'Фонарь ставится только на воду', hRemove: 'Короткое касание убирает фонарь обратно в запас',
     eff_pier: 'Даёт: +1 доска за каждую ночь', eff_shed: 'Даёт: +1 фонарь каждую ночь', eff_house: 'Даёт: Берик светит у причала, лодки рядом заходят сами', pierBonus: 'причал +1',
+    wind: 'Попутный ветер: груз ×2 · реклама', windDone: 'Попутный ветер удвоил груз', giftK: n => `Подарок дня · ${n}-й день`, giftTitle: 'Ящик у причала', giftText: 'Пока тебя не было, к причалу прибило ящик. Берик говорит, что море всегда благодарит тех, кто держит свет.', giftTake: 'Забрать', giftDouble: 'Удвоить за рекламу', giftItems: (p, r) => `Доски ×${p}` + (r ? ` · верёвка ×${r}` : ''),
     berik: 'Рыбак Берик', chapterDone: 'Глава 1 пройдена', toBeCont: 'Продолжение скоро: гончарка Мира и тайна шторма.',
     needMore: 'Не хватает груза на постройки. Сыграй ещё одну ночь, лодки привезут больше.',
     notes: {
@@ -178,6 +191,7 @@ const STR = {
     peek: 'Аралды көру', unpeek: 'Таңға оралу',
     ver: v => `Нұсқа ${v}`, cancel: 'Болдырмау', hPlace: 'Шам керек жерде теңізді түрт', hWater: 'Шам тек суға қойылады', hRemove: 'Қысқа түрту шамды қорға қайтарады',
     eff_pier: 'Береді: әр түнге +1 тақтай', eff_shed: 'Береді: әр түнге +1 шам', eff_house: 'Береді: Берік айлақта жарық түсіреді, жақын қайықтар өздері кіреді', pierBonus: 'айлақ +1',
+    wind: 'Жол желі: жүк ×2 · жарнама', windDone: 'Жол желі жүкті екі есе көбейтті', giftK: n => `Күн сыйлығы · ${n}-күн`, giftTitle: 'Айлақтағы жәшік', giftText: 'Сен жоқта айлаққа жәшік ағып келді. Берік теңіз әрқашан жарықты сақтайтындарға алғыс айтады дейді.', giftTake: 'Алу', giftDouble: 'Жарнама үшін екі есе', giftItems: (p, r) => `Тақтай ×${p}` + (r ? ` · арқан ×${r}` : ''),
     berik: 'Балықшы Берік', chapterDone: '1-тарау аяқталды', toBeCont: 'Жалғасы жақында: құмырашы Мира және дауыл құпиясы.',
     needMore: 'Құрылысқа жүк жетпейді. Тағы бір түн ойна, қайықтар көбірек әкеледі.',
     notes: {
@@ -206,6 +220,7 @@ const STR = {
     peek: 'View the island', unpeek: 'Back to morning',
     ver: v => `Version ${v}`, cancel: 'Cancel', hPlace: 'Tap the sea where you want the lantern', hWater: 'Lanterns only go on the water', hRemove: 'A short tap puts a lantern back in stock',
     eff_pier: 'Gives: +1 plank every night', eff_shed: 'Gives: +1 lantern every night', eff_house: 'Gives: Berik lights the pier, nearby boats come in by themselves', pierBonus: 'pier +1',
+    wind: 'Fair wind: double cargo · ad', windDone: 'A fair wind doubled the cargo', giftK: n => `Daily gift · day ${n}`, giftTitle: 'A crate at the pier', giftText: 'While you were away, a crate washed up at the pier. Berik says the sea always thanks those who keep the light.', giftTake: 'Take it', giftDouble: 'Double it with an ad', giftItems: (p, r) => `Planks ×${p}` + (r ? ` · rope ×${r}` : ''),
     berik: 'Berik the fisherman', chapterDone: 'Chapter 1 complete', toBeCont: 'Coming soon: Mira the potter and the secret of the storm.',
     needMore: 'Not enough cargo for the buildings. Play another night and the boats will bring more.',
     notes: {
@@ -228,7 +243,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 const note = k => STR[L].notes[k];
 
 /* ---------- save ---------- */
-const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.3';
+const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.4';
 const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
@@ -278,7 +293,7 @@ function layout() {
   for (const r of rocks) { r.x = r.fx * W; r.y = r.fy * H; r.r = r.rs * S; }
 }
 function startNight(n) {
-  curNight = n; mode = 'night'; document.body.classList.remove('day'); $('unpeek').hidden = true;
+  curNight = n; mode = 'night'; document.body.classList.remove('day'); $('unpeek').hidden = true; gameplay(true);
   rocks = genRocks(n); layout(); rocks.tall = tall();
   const N = NIGHTS[n - 1], xs = boatXs(N.boats), order = xs.map((x, i) => ({x, k: (i * 37 + n * 11) % 7})).sort((a, b) => a.k - b.k);
   boats = order.map((o, i) => ({x: o.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: i * (n >= 4 ? 6 : 7), state: 'wait', lit: false, everLit: false, bump: 0, slot: 0, ph: Math.random() * TAU}));
@@ -327,6 +342,85 @@ function knock(f0 = 180) {
   o.connect(g); g.connect(sfx); o.start(t0); o.stop(t0 + .32);
 }
 
+/* ---------- platform: CrazyGames SDK v3, loaded only on CrazyGames (or with ?cg for testing) ---------- */
+const ADS = {ready: false, sdk: null, busy: false, playing: false};
+function wantPlatform() {
+  const hosts = [location.hostname, document.referrer].concat(location.ancestorOrigins ? [...location.ancestorOrigins] : []);
+  return !!window.TIKHO_CG || /[?&]cg\b/.test(location.search) || hosts.some(h => /crazygames\./i.test(String(h)));
+}
+function loadSdk() {
+  return new Promise(res => {
+    if (window.CrazyGames) return res(true);
+    const sc = document.createElement('script'); let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
+    sc.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'; sc.onload = () => fin(true); sc.onerror = () => fin(false);
+    document.head.appendChild(sc); setTimeout(() => fin(false), 8000);
+  });
+}
+async function initPlatform() {
+  if (!wantPlatform()) return;
+  try {
+    if (!(await loadSdk())) return;
+    const sdk = window.CrazyGames && window.CrazyGames.SDK; if (!sdk) return;
+    await sdk.init();
+    if (sdk.environment === 'disabled') return;
+    ADS.sdk = sdk; ADS.ready = true;
+    try { sdk.game.loadingStart(); sdk.game.loadingStop(); } catch (e) {}
+    try { if (sdk.game.settings && sdk.game.settings.muteAudio) hush(true); sdk.game.addSettingsChangeListener(st => hush(!!st.muteAudio)); } catch (e) {}
+    refreshRewardButtons();
+  } catch (e) { ADS.ready = false; }
+}
+function gameplay(on) {
+  if (!ADS.ready || ADS.busy || on === ADS.playing) return;
+  ADS.playing = on; try { on ? ADS.sdk.game.gameplayStart() : ADS.sdk.game.gameplayStop(); } catch (e) {}
+}
+function happytime() { if (ADS.ready) try { ADS.sdk.game.happytime(); } catch (e) {} }
+let hushed = false;
+function hush(on) {
+  hushed = on; if (!ac) return;
+  sfx.gain.setTargetAtTime(on || !soundOn ? 0 : .55, ac.currentTime, .05);
+  sea.gain.setTargetAtTime(on || !seaOn ? 0 : .45, ac.currentTime, .05);
+}
+function rewarded() {
+  return new Promise(res => {
+    if (!ADS.ready || ADS.busy) return res(false);
+    const wasPlaying = ADS.playing; gameplay(false); ADS.busy = true;
+    const end = ok => { ADS.busy = false; hush(false); if (wasPlaying) gameplay(true); res(ok); };
+    try { ADS.sdk.ad.requestAd('rewarded', {adStarted: () => hush(true), adFinished: () => end(true), adError: () => end(false)}); }
+    catch (e) { end(false); }
+  });
+}
+function refreshRewardButtons() {
+  $('wind').hidden = !ADS.ready || windUsed; $('giftDouble').hidden = !ADS.ready || giftDoubled;
+}
+
+/* ---------- daily gift ---------- */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+let pendingGift = null, giftDoubled = false, giftAfter = null;
+function giftDue() { return !!save.stars[1] && save.giftDay && save.giftDay !== today(); }
+function showGift(after) {
+  const n = (save.giftCount || 0) + 1;
+  pendingGift = {p: 2 + (n % 5 === 0 ? 2 : 0), r: n % 3 === 0 ? 1 : 0, n}; giftDoubled = false; giftAfter = after;
+  fillGift(); $('menu').hidden = true; $('gift').hidden = false; refreshRewardButtons(); $('giftTake').focus();
+  bell(SCALE[5], .1, 0, 2.5); bell(SCALE[7], .08, .15, 2.5);
+}
+function fillGift() {
+  if (!pendingGift) return;
+  $('giftK').textContent = tr('giftK', pendingGift.n); $('giftTitle').textContent = tr('giftTitle'); $('giftText').textContent = tr('giftText');
+  $('giftList').innerHTML = `<li>${tr('giftItems', pendingGift.p, pendingGift.r)}</li>`;
+  $('giftTake').textContent = tr('giftTake'); $('giftDouble').textContent = tr('giftDouble');
+}
+function takeGift() {
+  if (!pendingGift) return;
+  save.planks += pendingGift.p; save.rope += pendingGift.r; save.giftCount = pendingGift.n; save.giftDay = today(); persist();
+  pendingGift = null; $('gift').hidden = true; [0, 4, 7].forEach((k, i) => bell(SCALE[k + 1], .09, i * .1, 2.5));
+  const f = giftAfter; giftAfter = null; if (f) f();
+}
+$('giftTake').addEventListener('click', takeGift);
+$('giftDouble').addEventListener('click', async () => {
+  if (!pendingGift || giftDoubled) return;
+  if (await rewarded()) { pendingGift.p *= 2; pendingGift.r *= 2; giftDoubled = true; fillGift(); refreshRewardButtons(); }
+});
+
 /* ---------- ui ---------- */
 let hintTimer = 0, hintKey = '', restartArmed = false;
 function setHint(k, secs = 5) { hintKey = k; $('hint').textContent = tr(k); $('hint').classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').classList.add('gone'), secs * 1000); }
@@ -355,15 +449,16 @@ function applyLang() {
   $('title').textContent = tr('title'); $('snd').textContent = tr('snd'); $('mus').textContent = tr('mus'); $('lang').textContent = LABEL[NEXT[L]];
   $('toDay').textContent = tr('toDay'); $('again').textContent = tr('again'); $('peek').textContent = tr('peek'); $('unpeek').textContent = tr('unpeek');
   if (hintKey) $('hint').textContent = tr(hintKey);
-  if (mode === 'menu') showMenu(); if (!$('win').hidden) fillWin(); if (mode === 'day') fillDay();
+  if (mode === 'menu' && $('gift').hidden) showMenu(); if (!$('win').hidden) fillWin(); if (mode === 'day') fillDay(); fillGift();
   updateUI();
 }
 $('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
-$('snd').addEventListener('click', () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (ac) sfx.gain.setTargetAtTime(soundOn ? .55 : 0, ac.currentTime, .1); });
+$('snd').addEventListener('click', () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (ac && !hushed) sfx.gain.setTargetAtTime(soundOn ? .55 : 0, ac.currentTime, .1); });
 $('mus').addEventListener('click', () => { const on = !seaOn; $('mus').setAttribute('aria-pressed', on); initAudio(); setSea(on); });
 $('start').addEventListener('click', () => {
   initAudio(); bell(SCALE[4], .14);
-  if (save.phase === 'day' || save.done) showDay(); else startNight(save.night);
+  const go = () => { if (save.phase === 'day' || save.done) showDay(); else startNight(save.night); };
+  if (giftDue()) showGift(go); else go();
 });
 $('restart').addEventListener('click', () => {
   if (!restartArmed) { restartArmed = true; $('restart').textContent = tr('restartSure'); return; }
@@ -480,7 +575,7 @@ function slotPos(i) { const side = i % 2 ? 1 : -1, row = Math.floor(i / 2); retu
 const starList = () => [true, bumps === 0, buoysUsed <= 1];
 function finishNight() {
   if (mode !== 'night') return;
-  mode = 'nightWin'; $('buoy').hidden = true;
+  mode = 'nightWin'; $('buoy').hidden = true; gameplay(false); windUsed = false;
   const got = starList(), stars = got.filter(Boolean).length, N = NIGHTS[curNight - 1];
   const first = !save.stars[curNight];
   lastCargo = {p: boats.length + (stars - 1) + (save.built.pier ? 1 : 0), r: first ? N.rope : 0};
@@ -488,28 +583,36 @@ function finishNight() {
   save.stars[curNight] = Math.max(save.stars[curNight] || 0, stars);
   if (first) save.note = 'n' + curNight;
   if (curNight === save.night && save.night < NIGHTS.length) save.night++;
+  if (!save.giftDay) save.giftDay = today();
   save.phase = 'day'; persist();
-  fillWin(); $('win').hidden = false; $('toDay').focus();
+  if (stars === 3) happytime();
+  fillWin(); $('win').hidden = false; refreshRewardButtons(); $('toDay').focus();
   [0, 2, 4, 6, 8].forEach((k, i) => bell(SCALE[k], .1, i * .15, 3.2));
 }
+let windUsed = false;
+$('wind').addEventListener('click', async () => {
+  if (windUsed) return;
+  if (await rewarded()) { windUsed = true; save.planks += lastCargo.p; save.rope += lastCargo.r; lastCargo = {p: lastCargo.p * 2, r: lastCargo.r * 2, wind: true}; persist(); fillWin(); refreshRewardButtons(); bell(SCALE[8], .1, 0, 2.5); }
+});
 function fillWin() {
   const got = starList();
   $('winK').textContent = `${tr('chapter')} · ${tr('night', curNight)}`; $('winTitle').textContent = tr('winTitle');
   $('stars').innerHTML = got.map(g => `<span class="${g ? '' : 'off'}">★</span>`).join('');
-  $('winList').innerHTML = [['s1', got[0]], ['s2', got[1]], ['s3', got[2]]].map(([k, g]) => `<li>${g ? '✓' : '·'} ${tr(k)}</li>`).join('') + `<li>${tr('cargo', lastCargo.p, lastCargo.r)}</li>`;
+  $('winList').innerHTML = [['s1', got[0]], ['s2', got[1]], ['s3', got[2]]].map(([k, g]) => `<li>${g ? '✓' : '·'} ${tr(k)}</li>`).join('') + `<li>${tr('cargo', lastCargo.p, lastCargo.r)}</li>` + (lastCargo.wind ? `<li>✓ ${tr('windDone')}</li>` : '');
+  $('wind').textContent = tr('wind');
 }
 
 /* ---------- morning ---------- */
 let dayPops = {};
 function chapterComplete() { return BUILDS.every(b => save.built[b.id]) && !!save.stars[NIGHTS.length]; }
 function showDay() {
-  mode = 'day'; document.body.classList.add('day'); $('buoy').hidden = true;
+  mode = 'day'; document.body.classList.add('day'); $('buoy').hidden = true; gameplay(false);
   ['menu', 'win'].forEach(id => $(id).hidden = true); $('day').hidden = false;
   save.phase = 'day'; persist(); fillDay(); updateUI();
 }
 function fillDay() {
   const done = chapterComplete();
-  if (done && !save.done) { save.done = true; persist(); }
+  if (done && !save.done) { save.done = true; persist(); happytime(); }
   $('dayK').textContent = tr('chapter'); $('dayTitle').textContent = done ? tr('chapterDone') : tr('morning');
   const k = save.note;
   $('dayNote').innerHTML = done ? `<b>${tr('berik')}</b>${tr('toBeCont')}` : (k ? `<b>${tr('berik')}</b>${note(k)}` : `<b>${tr('berik')}</b>${note('n1')}`);
@@ -664,9 +767,9 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if (mode === 'day') drawDay(); else drawNight(); requestAnimationFrame(frame); }
 resize();
 if (save.phase !== 'intro') { curNight = Math.min(save.night, NIGHTS.length); rocks = genRocks(curNight); layout(); }
-applyLang(); showMenu(); $('start').focus();
+applyLang(); showMenu(); $('start').focus(); initPlatform();
 requestAnimationFrame(frame);
-window.__cove = {get state() { return {buoys: buoys.map(b => ({x: b.x, y: b.y})), mode, night: curNight, save: JSON.parse(JSON.stringify(save)), boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
+window.__cove = {ads: ADS, get state() { return {buoys: buoys.map(b => ({x: b.x, y: b.y})), mode, night: curNight, save: JSON.parse(JSON.stringify(save)), boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
 })();
 </script>
 </body>
