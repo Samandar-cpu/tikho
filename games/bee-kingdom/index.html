@@ -50,6 +50,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .up .lv{font:800 .78rem var(--body);color:#a86d00;letter-spacing:.06em}
 .up button{font:800 .85rem var(--body);border:0;border-radius:999px;padding:.5rem .9rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}
 .up button:disabled{background:#e0d6bb;color:#8a8066;cursor:default}
+.up .ico{width:46px;height:42px;image-rendering:pixelated;flex:none}
+.up .who{display:flex;align-items:center;gap:10px;min-width:0}
+#hive{background:transparent;align-items:end;pointer-events:none;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+#hive .card{pointer-events:auto;max-height:64vh;overflow-y:auto}
+@media (min-width:820px){#hive{justify-items:end;align-items:center;padding-right:max(32px,env(safe-area-inset-right,0px))}}
 .btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:var(--ink);color:var(--paper);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--muted);border:1px solid #e0d6bb}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -99,10 +104,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
 (() => {
 const $ = id => document.getElementById(id);
-const cv = $('c'), ctx = cv.getContext('2d');
+const cv = $('c'); let ctx = cv.getContext('2d');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
-const VERSION = '0.2';
+const VERSION = '0.3';
 
 /* ---------- levels: [type, x, y, owner, units]  type h=hive f=flower; owner 0 neutral, 1 bees, 2 wasps ---------- */
 const LEVELS = [
@@ -118,7 +123,7 @@ const UPGRADES = [{id: 'speed', max: 5}, {id: 'growth', max: 5}, {id: 'start', m
 const STR = {
   ru: {title: 'Пчелиное королевство', level: n => `Уровень ${n}`, snd: 'Звуки', go: 'В бой!', toHive: 'Улей', next: 'Дальше', retry: 'Ещё раз', hive: 'Улей королевы', hiveGo: n => `Уровень ${n}`,
     honey: n => `Мёд: ${n}`, got: n => `Собрано мёда: +${n}`, win: 'Луг наш!', lose: 'Осы победили', loseText: 'Не страшно: улучши рой в улье и попробуй снова.', ver: v => `Версия ${v}`,
-    up_speed: 'Быстрые крылья', d_speed: 'Пчёлы летают быстрее', up_growth: 'Сладкие соты', d_growth: 'Ульи растят пчёл быстрее', up_start: 'Верные стражи', d_start: 'Больше пчёл в начале уровня',
+    up_speed: 'Разведчицы', d_speed: 'Пчёлы летают быстрее', up_growth: 'Кормилицы', d_growth: 'Ульи растят пчёл быстрее', up_start: 'Стражницы', d_start: 'Больше пчёл в начале уровня',
     buy: c => `${c} мёда`, max: 'Максимум', lv: (a, b) => `Ур. ${a}/${b}`,
     h1: 'Проведи пальцем от своего улья к цветку: туда полетит половина пчёл', h2: 'Цветы дают мёд и новых пчёл. Захвати их, пока не успели осы', h3: 'Отправь пчёл в улей ос, когда у тебя их больше',
     k: n => `Глава ${n}`, done: 'Луг свободен!', doneText: 'Осы улетели, цветы снова цветут. Продолжение скоро: новые земли и хитрые шершни.',
@@ -132,7 +137,7 @@ const STR = {
     aria: 'Пчелиное королевство. Проводи от своего улья к цели, чтобы отправить пчёл.'},
   kk: {title: 'Ара патшалығы', level: n => `${n}-деңгей`, snd: 'Дыбыс', go: 'Алға!', toHive: 'Ұя', next: 'Әрі қарай', retry: 'Қайта', hive: 'Патшайым ұясы', hiveGo: n => `${n}-деңгей`,
     honey: n => `Бал: ${n}`, got: n => `Жиналған бал: +${n}`, win: 'Шалғын біздікі!', lose: 'Аралар жеңді', loseText: 'Ештеңе етпейді: ұяда үйірді жақсартып, қайта байқап көр.', ver: v => `Нұсқа ${v}`,
-    up_speed: 'Жылдам қанаттар', d_speed: 'Аралар жылдамырақ ұшады', up_growth: 'Тәтті ұялар', d_growth: 'Ұялар араларды жылдамырақ өсіреді', up_start: 'Адал күзетшілер', d_start: 'Деңгей басында көбірек ара',
+    up_speed: 'Барлаушылар', d_speed: 'Аралар жылдамырақ ұшады', up_growth: 'Қоректендірушілер', d_growth: 'Ұялар араларды жылдамырақ өсіреді', up_start: 'Күзетшілер', d_start: 'Деңгей басында көбірек ара',
     buy: c => `${c} бал`, max: 'Ең жоғары', lv: (a, b) => `${a}/${b} деңгей`,
     h1: 'Ұяңнан гүлге қарай саусақпен жүргіз: араларыңның жартысы ұшады', h2: 'Гүлдер бал мен жаңа аралар береді. Сарылар үлгергенше басып ал', h3: 'Араларың көп болғанда, сарылар ұясына жібер',
     k: n => `${n}-тарау`, done: 'Шалғын бос!', doneText: 'Сарылар ұшып кетті, гүлдер қайта гүлдеді. Жалғасы жақында: жаңа жерлер мен айлакер мүйізқұрттар.',
@@ -146,7 +151,7 @@ const STR = {
     aria: 'Ара патшалығы. Араларды жіберу үшін ұяңнан нысанаға қарай жүргіз.'},
   en: {title: 'Bee Kingdom', level: n => `Level ${n}`, snd: 'Sound', go: 'Fly!', toHive: 'Hive', next: 'Next', retry: 'Try again', hive: "The queen's hive", hiveGo: n => `Level ${n}`,
     honey: n => `Honey: ${n}`, got: n => `Honey gathered: +${n}`, win: 'The meadow is ours!', lose: 'The wasps won', loseText: 'No worries: upgrade your swarm in the hive and try again.', ver: v => `Version ${v}`,
-    up_speed: 'Swift wings', d_speed: 'Bees fly faster', up_growth: 'Sweet combs', d_growth: 'Hives raise bees faster', up_start: 'Loyal guards', d_start: 'More bees at the start of a level',
+    up_speed: 'Scouts', d_speed: 'Bees fly faster', up_growth: 'Nurses', d_growth: 'Hives raise bees faster', up_start: 'Guards', d_start: 'More bees at the start of a level',
     buy: c => `${c} honey`, max: 'Max', lv: (a, b) => `Lv ${a}/${b}`,
     h1: 'Drag from your hive to a flower: half of your bees fly there', h2: 'Flowers give honey and new bees. Take them before the wasps do', h3: 'Send bees to a wasp nest when you have more',
     k: n => `Chapter ${n}`, done: 'The meadow is free!', doneText: 'The wasps are gone and the flowers bloom again. Coming soon: new lands and cunning hornets.',
@@ -233,7 +238,7 @@ const cost = id => 15 * (save.up[id] + 1) + save.up[id] * save.up[id] * 5;
 function fillHive() {
   $('hiveK').textContent = tr('k', 1); $('hiveTitle').textContent = tr('hive'); $('hiveHoney').textContent = tr('honey', save.honey);
   $('ups').innerHTML = UPGRADES.map(u => { const lv = save.up[u.id], c = cost(u.id), maxed = lv >= u.max;
-    return `<div class="up"><div><div class="n">${tr('up_' + u.id)} <span class="lv">${tr('lv', lv, u.max)}</span></div><div class="d">${tr('d_' + u.id)}</div></div>` +
+    return `<div class="up"><div class="who"><img class="ico" src="${ICON[u.id] || ''}" alt=""><div><div class="n">${tr('up_' + u.id)} <span class="lv">${tr('lv', lv, u.max)}</span></div><div class="d">${tr('d_' + u.id)}</div></div></div>` +
       `<button type="button" data-u="${u.id}" ${maxed || save.honey < c ? 'disabled' : ''}>${maxed ? tr('max') : tr('buy', c)}</button></div>`; }).join('');
   $('ups').querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', () => buy(b.dataset.u)));
   $('hiveGo').textContent = tr('hiveGo', Math.min(save.level, LEVELS.length)); updateHud();
@@ -377,34 +382,101 @@ function drawNest(x, y, r) {   // grey paper wasp nest
   for (let k = 0; k < 5; k++) { const yy = y - r * .7 + k * r * .35; ctx.beginPath(); ctx.moveTo(x - r, yy); ctx.quadraticCurveTo(x, yy + r * .14 * (k % 2 ? 1 : -1), x + r, yy); ctx.stroke(); }
   ctx.restore(); ctx.fillStyle = '#2a2420'; ctx.beginPath(); ctx.ellipse(x, y + r * .72, r * .2, r * .13, 0, 0, TAU); ctx.fill();
 }
+/* ---------- pixel sprites: the vector models drawn tiny, snapped to hard pixels, outlined, then scaled up without smoothing ---------- */
+const SPR = {}, ICON = {}, KIND = {speed: 'scout', growth: 'nurse', start: 'guard'};
+function makeSprite(w, h, fn) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const keepCtx = ctx, keepS = S; ctx = c.getContext('2d'); S = 1; try { fn(); } finally { ctx = keepCtx; S = keepS; }
+  const cx = c.getContext('2d'), img = cx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+  cx.putImageData(img, 0, 0);
+  const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const sc = sil.getContext('2d');
+  sc.drawImage(c, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = '#231d12'; sc.fillRect(0, 0, w, h);
+  const o = document.createElement('canvas'); o.width = w + 2; o.height = h + 2; const oc = o.getContext('2d');
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) oc.drawImage(sil, dx, dy);
+  oc.drawImage(c, 1, 1); return o;
+}
+function accessory(kind, x, y) {
+  if (kind === 'scout') { ctx.fillStyle = '#3d7be0'; ctx.fillRect(x + 2.6, y - 4.2, 1.8, 8.4); ctx.fillRect(x + 1, y + 3.4, 2.4, 2.2); }
+  if (kind === 'nurse') { ctx.fillStyle = '#ff8f1f'; ctx.beginPath(); ctx.arc(x - 1.5, y + 4.8, 1.8, 0, TAU); ctx.arc(x + 2.5, y + 4.8, 1.8, 0, TAU); ctx.fill(); }
+  if (kind === 'guard') { ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.arc(x + 5.3, y - .6, 3.6, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(x + 5.3, y - .6); ctx.fill(); ctx.fillStyle = '#d6dde4'; ctx.fillRect(x + 3.8, y - 4.6, 1.2, 1.2); }
+}
+function crown(x, y) { ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.moveTo(x - 4, y + 3); ctx.lineTo(x - 4, y - 1); ctx.lineTo(x - 2, y + 1); ctx.lineTo(x, y - 2.5); ctx.lineTo(x + 2, y + 1); ctx.lineTo(x + 4, y - 1); ctx.lineTo(x + 4, y + 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8394d'; ctx.fillRect(x - .7, y, 1.4, 1.4); }
+function flowerModel(x, y, r, owner) {
+  const [fill, edge] = OWN[owner];
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .46, r * .3, a, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = edge; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; ctx.fillRect(x + Math.cos(a) * r * .75 - .5, y + Math.sin(a) * r * .75 - .5, 1, 1); }
+  ctx.fillStyle = owner === 2 ? '#5b2a22' : '#e0a020'; ctx.beginPath(); ctx.arc(x, y, r * .4, 0, TAU); ctx.fill();
+  ctx.fillStyle = owner === 2 ? '#8a3d33' : '#f6c64a'; ctx.fillRect(x - 1.5, y - 2, 2, 2);
+}
+function buildSprites() {
+  for (const f of [0, 1]) {
+    const flap = f ? 1 : -1;
+    SPR['bee' + f] = makeSprite(22, 18, () => drawBee(10.5, 9.5, 1, false, 0, flap));
+    SPR['wasp' + f] = makeSprite(26, 18, () => drawBee(14, 9.5, 1, true, 0, flap));
+    for (const kind of ['scout', 'nurse', 'guard']) SPR[kind + f] = makeSprite(22, 20, () => { drawBee(10.5, 10, 1, false, 0, flap); accessory(kind, 10.5, 10); });
+    SPR['queen' + f] = makeSprite(32, 30, () => { drawBee(15, 17, 1.4, false, 0, flap); crown(22.5, 9.5); });
+  }
+  for (const o of [0, 1]) SPR['skep' + o] = makeSprite(28, 28, () => drawSkep(14, 15.5, 11, o));
+  SPR.nest = makeSprite(28, 30, () => drawNest(14, 16, 11));
+  for (const o of [0, 1, 2]) SPR['flower' + o] = makeSprite(24, 24, () => flowerModel(12, 12, 10, o));
+  for (const id in KIND) { const im = SPR[KIND[id] + 0], c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const cc = c.getContext('2d'); cc.imageSmoothingEnabled = false; cc.drawImage(im, 0, 0, c.width, c.height); ICON[id] = c.toDataURL(); }
+}
+const PX = () => Math.max(2, Math.round(S * 2.6)), PXs = () => Math.max(1, Math.round(S * 1.6));
+function spr(name, x, y, scale, flip) {
+  const im = SPR[name]; if (!im) return; const w = im.width * scale, h = im.height * scale;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, Math.round(-w / 2), Math.round(-h / 2), w, h); ctx.restore();
+}
+const flapF = (k = 0) => (Math.sin(t * 34 + k) > 0 ? 1 : 0);
 function hex(x, y, r) { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
 function drawNode(n) {
   const r = radius(n) * (1 + n.pulse * .12), [fill, edge] = OWN[n.owner];
   ctx.fillStyle = 'rgba(40,70,20,.18)'; ctx.beginPath(); ctx.ellipse(n.x + 3 * S, n.y + r * .75, r * .95, r * .35, 0, 0, TAU); ctx.fill();
   if (n.type === 'h') {
-    if (n.owner === 2) drawNest(n.x, n.y, r * 1.05); else drawSkep(n.x, n.y, r * 1.05, n.owner);
-    if (n.owner) for (let k = 0; k < 3; k++) { const a = t * (1.6 + k * .3) + k * 2.1 + n.i, rr = r * (1.25 + .15 * Math.sin(t * 2 + k)); drawBee(n.x + Math.cos(a) * rr, n.y - r * .2 + Math.sin(a) * rr * .55, S * .8, n.owner === 2, a + Math.PI / 2, Math.sin(t * 40 + k)); }
+    spr(n.owner === 2 ? 'nest' : 'skep' + n.owner, n.x, n.y - 4 * S, PX() * (1 + n.pulse * .15));
+    if (n.owner) for (let k = 0; k < 3; k++) { const a = t * (1.6 + k * .3) + k * 2.1 + n.i, rr = r * (1.35 + .15 * Math.sin(t * 2 + k)); spr((n.owner === 2 ? 'wasp' : 'bee') + flapF(k), n.x + Math.cos(a) * rr, n.y - r * .3 + Math.sin(a) * rr * .55, PXs(), Math.sin(a) > 0); }
   } else {
-    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + t * .2; ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(n.x + Math.cos(a) * r * .55, n.y + Math.sin(a) * r * .55, r * .48, r * .3, a, 0, TAU); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5 * S; ctx.stroke(); }
-    ctx.fillStyle = n.owner === 2 ? '#5b2a22' : '#e0a020'; ctx.beginPath(); ctx.arc(n.x, n.y, r * .42, 0, TAU); ctx.fill();
+    spr('flower' + n.owner, n.x, n.y, PX() * (1 + n.pulse * .15));
   }
-  if (n.type === 'h') { ctx.fillStyle = 'rgba(255,248,232,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x - 17 * S, n.y - 13 * S, 34 * S, 22 * S, 11 * S) : ctx.rect(n.x - 17 * S, n.y - 13 * S, 34 * S, 22 * S); ctx.fill(); }
+  if (n.type === 'h') { const by = n.y + r * .95; ctx.fillStyle = 'rgba(255,248,232,.95)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x - 17 * S, by - 11 * S, 34 * S, 22 * S, 11 * S) : ctx.rect(n.x - 17 * S, by - 11 * S, 34 * S, 22 * S); ctx.fill(); ctx.strokeStyle = n.owner === 2 ? '#9e2f26' : n.owner === 1 ? '#d8901a' : '#c9bfa3'; ctx.lineWidth = 2 * S; ctx.stroke(); }
   ctx.fillStyle = n.type === 'h' ? '#2f2a1e' : '#fff'; ctx.font = `800 ${Math.round((n.type === 'h' ? 16 : 14) * S + 2)}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (n.type !== 'h') { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeText(Math.floor(n.units), n.x, n.y + 1); }
-  ctx.fillText(Math.floor(n.units), n.x, n.type === 'h' ? n.y - 1.5 * S : n.y + 1);
+  ctx.fillText(Math.floor(n.units), n.x, n.type === 'h' ? n.y + r * .95 + 1 : n.y + 1);
 }
 function drawSwarm(s) {
   const a = s.from, b = s.to, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30 * S, k = Math.min(18, 3 + Math.ceil(s.n / 2));
   for (let i = 0; i < k; i++) {
     const p = clamp(s.p - i * .012, 0, 1), q = 1 - p;
     const x = q * q * a.x + 2 * q * p * mx + p * p * b.x + Math.sin(t * 9 + i * 2.1 + s.seed) * 6 * S, y = q * q * a.y + 2 * q * p * my + p * p * b.y + Math.cos(t * 8 + i * 1.7 + s.seed) * 6 * S;
-    drawBee(x, y, S * .9, s.owner === 2, Math.atan2(b.y - a.y, b.x - a.x), Math.sin(t * 45 + i * 1.3));
+    spr((s.owner === 2 ? 'wasp' : 'bee') + flapF(i), x, y, PXs(), b.x < a.x);
   }
   const p = s.p, q = 1 - p, hx = q * q * a.x + 2 * q * p * mx + p * p * b.x, hy = q * q * a.y + 2 * q * p * my + p * p * b.y;
   ctx.fillStyle = s.owner === 1 ? '#5a3a00' : '#fff'; ctx.font = `800 ${Math.round(12 * S + 2)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(s.n, hx, hy - 12 * S);
 }
+function drawHiveScene() {
+  ctx.fillStyle = '#d99528'; ctx.fillRect(0, 0, W, H);
+  const r = 30 * S, dx = r * Math.sqrt(3), dy = r * 1.5;
+  for (let row = -1, y = -r; y < H + r; row++, y += dy) for (let x = (row % 2 ? dx / 2 : 0) - dx; x < W + dx; x += dx) {
+    hex(x, y, r - 2 * S); ctx.fillStyle = (Math.floor(x / dx) + row) % 3 === 0 ? '#f5be4f' : '#eaa938'; ctx.fill(); ctx.lineWidth = 3 * S; ctx.strokeStyle = '#c47f1c'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,190,.25)'; ctx.beginPath(); ctx.arc(x - r * .25, y - r * .25, r * .22, 0, TAU); ctx.fill();
+  }
+  const g = ctx.createRadialGradient(W / 2, H * .3, 10, W / 2, H * .3, Math.max(W, H) * .7); g.addColorStop(0, 'rgba(255,230,150,.25)'); g.addColorStop(1, 'rgba(80,40,0,.35)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const wide = W > 820, qx = wide ? W * .3 : W / 2, qy = wide ? H * .45 : H * .22;
+  ctx.fillStyle = 'rgba(80,40,0,.25)'; ctx.beginPath(); ctx.ellipse(qx, qy + 40 * S, 46 * S, 12 * S, 0, 0, TAU); ctx.fill();
+  spr('queen' + flapF(), qx, qy + Math.sin(t * 2) * 4 * S, PX() * 2);
+  let k = 0;
+  for (const id in KIND) {
+    const n = 2 + save.up[id];
+    for (let i = 0; i < n; i++, k++) {
+      const a = t * (.45 + (k % 5) * .07) + k * 1.9, rx = (wide ? W * .2 : W * .38) * (.55 + (k % 4) * .13), ry = (wide ? H * .3 : H * .14) * (.6 + (k % 3) * .17);
+      const x = qx + Math.cos(a) * rx, y = qy + Math.sin(a * 1.3) * ry;
+      spr(KIND[id] + flapF(k), x, y, Math.max(2, Math.round(S * 2.2)), -Math.sin(a) < 0);
+    }
+  }
+}
 function draw() {
   if (mode === 'sheet') return;
+  if (mode === 'hive') { drawHiveScene(); return; }
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#b6dd7a'); g.addColorStop(1, '#86bb52'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 70; i++) { const x = (i * 137.5 % 100) / 100 * W, y = (i * 61.8 % 100) / 100 * H, sw = Math.sin(t * 1.5 + i) * 2 * S;
     ctx.strokeStyle = 'rgba(60,110,30,.35)'; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw, y - 6 * S, x + sw * 1.5, y - 11 * S); ctx.stroke();
@@ -429,12 +501,11 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWi
 addEventListener('resize', resize);
 let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(RM ? dt : dt); draw(); requestAnimationFrame(frame); }
-resize(); startLevel(Math.min(save.level, LEVELS.length)); mode = 'story'; applyLang(); showStory(); $('go').focus();
+resize(); buildSprites(); startLevel(Math.min(save.level, LEVELS.length)); mode = 'story'; applyLang(); showStory(); $('go').focus();
 requestAnimationFrame(frame);
-window.__bees = {sheet() { mode = 'sheet'; const cx = W / 2, cy = H / 2; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H);
-  const S0 = S; S = 2.2; drawSkep(cx - 330, cy - 40, 60, 1); drawSkep(cx - 130, cy - 40, 60, 0); drawNest(cx + 80, cy - 40, 62);
-  const fl = {lx: 0, ly: 0, x: cx + 280, y: cy - 40, type: 'f', owner: 1, units: 12, pulse: 0, i: 0}; drawNode(fl);
-  S = 1; drawBee(cx - 200, cy + 150, 7, false, 0, .4); drawBee(cx + 120, cy + 150, 7, true, 0, .4); S = S0; },
+window.__bees = {sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const y1 = H * .3, y2 = H * .7, k = 4;
+  [['skep1', .1], ['skep0', .25], ['nest', .4], ['flower1', .55], ['flower0', .7], ['flower2', .85]].forEach(([n, x]) => spr(n, W * x, y1, k));
+  [['bee1', .1], ['wasp1', .25], ['queen1', .42], ['scout1', .6], ['nurse1', .75], ['guard1', .9]].forEach(([n, x]) => spr(n, W * x, y2, n === 'queen1' ? 4 : 5)); },
   get state() { return {mode, cur, elapsed, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.length}; }, send: (a, b) => send(nodes[a], nodes[b], 1)};
 })();
 </script>
