@@ -65,13 +65,20 @@ const STR = {
   en: {title: 'Night Pond', aria: 'Night Pond. Tap the water to wake fireflies, and the sky for a shooting star.',
     snd: 'Sound', mus: 'Music', other: 'RU', empty: 'No stars in the sky yet',
     count: (n, c) => enp(n, 'star', 'stars') + (c ? ` · ${enp(c, 'constellation', 'constellations')}` : ''),
-    hStart: 'Touch the water to wake the fireflies', hWave: 'A ripple wakes any firefly it touches', hFive: 'Every five stars form a constellation'}
+    hStart: 'Touch the water to wake the fireflies', hWave: 'A ripple wakes any firefly it touches', hFive: 'Every five stars form a constellation'},
+  kk: {title: 'Түнгі тоған', aria: 'Түнгі тоған. Жарқырауықтарды ояту үшін суды, ал аққан жұлдыз үшін аспанды түрт.',
+    snd: 'Дыбыс', mus: 'Музыка', other: 'RU', empty: 'Аспанда әзірге жұлдыз жоқ',
+    count: (n, c) => `${n} жұлдыз` + (c ? ` · ${c} шоқжұлдыз` : ''),
+    hStart: 'Жарқырауықтарды ояту үшін суды түрт', hWave: 'Толқын тиген жарқырауық оянады', hFive: 'Әр бес жұлдыз бір шоқжұлдыз құрайды'}
 };
 const enp = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const LANG_KEY = 'tikho-lang';
+const NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
 let L = 'ru';
-try { L = localStorage.getItem(LANG_KEY) || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en'); } catch (e) {}
+const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
+try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
+if (!STR[L]) L = 'ru';
 const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
 let hintKey = 'hStart';
 function applyLang() {
@@ -79,10 +86,10 @@ function applyLang() {
   document.querySelector('.brand h1').textContent = tr('title'); document.title = tr('title');
   cv.setAttribute('aria-label', tr('aria'));
   document.getElementById('snd').textContent = tr('snd'); document.getElementById('mus').textContent = tr('mus');
-  document.getElementById('lang').textContent = tr('other');
+  document.getElementById('lang').textContent = LABEL[NEXT[L]];
   hintEl.textContent = tr(hintKey); updateCount();
 }
-document.getElementById('lang').addEventListener('click', () => { L = L === 'ru' ? 'en' : 'ru'; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
+document.getElementById('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
 document.getElementById('lang').addEventListener('pointerdown', e => e.stopPropagation());
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -45,6 +45,14 @@ textarea{min-height:150px;resize:vertical}
 .colors button[aria-pressed="true"]{border-color:var(--ink)}
 .row{display:flex;flex-direction:row;gap:10px;align-items:center;font-weight:600;font-size:.92rem}
 .row input{width:18px;height:18px;accent-color:var(--brand)}
+.share{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px}
+.share .btns{display:flex;flex-wrap:wrap;gap:8px}
+.share button{font:700 .85rem var(--body);border:0;border-radius:999px;padding:.55rem 1rem;background:var(--ink);color:var(--panel);cursor:pointer}
+.share button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.share input{font:inherit;font-size:.82rem;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem;width:100%;min-width:0}
+.share .copied{margin:0;font-size:.85rem;color:var(--muted);min-height:1.2em}
+body.view .panel{display:none}
+body.view .wrap{grid-template-columns:minmax(0,1fr)}
 .reset{align-self:flex-start;font:700 .85rem var(--body);background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:.45rem .9rem;cursor:pointer}
 .result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,16,12,.55);padding:24px;z-index:5}
 .card{background:var(--panel);color:var(--ink);border-radius:22px;padding:28px 24px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -99,6 +107,15 @@ textarea{min-height:150px;resize:vertical}
     </div>
     <label class="row" for="f-once"><input type="checkbox" id="f-once"> <span data-i18n="lOnce">Одна попытка на человека</span></label>
     <button class="reset" id="reset" type="button" data-i18n="reset">Сбросить попытку</button>
+    <div class="share">
+      <div style="font-weight:700;font-size:.9rem" data-i18n="shareT">Ссылка для клиента</div>
+      <div class="btns">
+        <button type="button" id="copyDemo" data-i18n="copyDemo">Ссылка-демо</button>
+        <button type="button" id="copyLive" class="alt" data-i18n="copyLive">Ссылка для розыгрыша</button>
+      </div>
+      <input type="text" id="shareUrl" readonly aria-label="Ссылка" hidden>
+      <p class="copied" id="copied" aria-live="polite"></p>
+    </div>
   </aside>
 </div>
 
@@ -128,20 +145,29 @@ const PALETTES = {
 const STR = {
   ru: {h2: 'Настройте колесо под себя', hint: 'Это демо. Впишите своё название и призы, и колесо сразу изменится. Готовую страницу со ссылкой делаем за 1 день.',
     spin: 'Крутить', reset: 'Сбросить попытку', k: 'Ваш приз', close: 'Отлично', resText: 'Сделайте скриншот и покажите его на кассе или отправьте нам в директ.',
-    lName: 'Название', lSub: 'Подпись', lPrizes: 'Призы, по одному в строке', lColor: 'Цвет бренда', lOnce: 'Одна попытка на человека', other: 'EN',
+    lName: 'Название', lSub: 'Подпись', lPrizes: 'Призы, по одному в строке', lColor: 'Цвет бренда', lOnce: 'Одна попытка на человека', other: 'EN', shareT: 'Ссылка для клиента', copyDemo: 'Ссылка-демо', copyLive: 'Ссылка для розыгрыша', copied: 'Ссылка скопирована', copyFail: 'Скопируйте ссылку из поля выше',
     title: 'Колесо призов', aria: 'Колесо призов', used: p => `Вы уже крутили колесо. Ваш приз: ${p}`, fallback: 'Ваш бренд', prize: i => `Приз ${i}`,
     dName: 'Кофейня «Тёплый угол»', dSub: 'Крути колесо и забирай подарок',
     dPrizes: ['Капучино в подарок', 'Скидка 10%', 'Десерт к кофе', 'Скидка 15%', 'Второй кофе бесплатно', 'Скидка 5%', 'Сироп в подарок', 'Скидка 20%']},
   en: {h2: 'Make the wheel your own', hint: 'This is a demo. Type your name and prizes and the wheel updates instantly. We build the finished page with its own link in 1 day.',
     spin: 'Spin', reset: 'Reset the attempt', k: 'Your prize', close: 'Great', resText: 'Take a screenshot and show it at the counter or send it to us in DMs.',
-    lName: 'Name', lSub: 'Caption', lPrizes: 'Prizes, one per line', lColor: 'Brand colour', lOnce: 'One spin per person', other: 'RU',
+    lName: 'Name', lSub: 'Caption', lPrizes: 'Prizes, one per line', lColor: 'Brand colour', lOnce: 'One spin per person', other: 'RU', shareT: 'Link for a client', copyDemo: 'Demo link', copyLive: 'Giveaway link', copied: 'Link copied', copyFail: 'Copy the link from the field above',
     title: 'Prize Wheel', aria: 'Prize wheel', used: p => `You have already spun the wheel. Your prize: ${p}`, fallback: 'Your brand', prize: i => `Prize ${i}`,
     dName: 'Warm Corner Café', dSub: 'Spin the wheel and grab a gift',
-    dPrizes: ['Free cappuccino', '10% off', 'Dessert with your coffee', '15% off', 'Second coffee free', '5% off', 'Free syrup', '20% off']}
+    dPrizes: ['Free cappuccino', '10% off', 'Dessert with your coffee', '15% off', 'Second coffee free', '5% off', 'Free syrup', '20% off']},
+  kk: {h2: 'Дөңгелекті өзіңізге бейімдеңіз', hint: 'Бұл демо. Атауыңыз бен сыйлықтарды жазыңыз, дөңгелек бірден өзгереді. Сілтемесі бар дайын бетті 1 күнде жасаймыз.',
+    spin: 'Айналдыру', reset: 'Әрекетті қайта ашу', k: 'Сіздің сыйлығыңыз', close: 'Керемет', resText: 'Скриншот жасап, кассада көрсетіңіз немесе бізге директке жіберіңіз.',
+    lName: 'Атауы', lSub: 'Жазба', lPrizes: 'Сыйлықтар, әр жолға біреуден', lColor: 'Бренд түсі', lOnce: 'Бір адамға бір әрекет', other: 'RU', shareT: 'Клиентке сілтеме', copyDemo: 'Демо сілтеме', copyLive: 'Ұтыс сілтемесі', copied: 'Сілтеме көшірілді', copyFail: 'Сілтемені жоғарыдағы өрістен көшіріңіз',
+    title: 'Сыйлық дөңгелегі', aria: 'Сыйлық дөңгелегі', used: p => `Сіз дөңгелекті айналдырып қойдыңыз. Сыйлығыңыз: ${p}`, fallback: 'Сіздің брендіңіз', prize: i => `Сыйлық ${i}`,
+    dName: '«Жылы бұрыш» кофеханасы', dSub: 'Дөңгелекті айналдырып, сыйлығыңды ал',
+    dPrizes: ['Тегін капучино', '10% жеңілдік', 'Кофеге десерт', '15% жеңілдік', 'Екінші кофе тегін', '5% жеңілдік', 'Тегін сироп', '20% жеңілдік']}
 };
 const LANG_KEY = 'tikho-lang';
+const NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
 let L = 'ru';
-try { L = localStorage.getItem(LANG_KEY) || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en'); } catch (e) {}
+const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
+try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
+if (!STR[L]) L = 'ru';
 const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
 const state = {name: '', sub: '', prizes: [], color: '#e2572b', once: false, custom: false};
 const KEY = 'tikho-wheel-v1';
@@ -158,15 +184,42 @@ if (state.name) $('f-name').value = state.name;
 if (state.sub) $('f-sub').value = state.sub;
 if (state.prizes && state.prizes.length) $('f-prizes').value = state.prizes.join('\n');
 $('f-once').checked = !!state.once;
+const Q = new URLSearchParams(location.search);
+const fromLink = Q.has('name') || Q.has('prizes');
+if (fromLink) {
+  state.custom = true;
+  if (Q.has('name')) $('f-name').value = Q.get('name');
+  $('f-sub').value = Q.get('sub') || '';
+  if (Q.has('prizes')) $('f-prizes').value = Q.get('prizes').split('|').join('\n');
+  const qc = '#' + (Q.get('color') || '').replace('#', '').toLowerCase();
+  if (PALETTES[qc]) state.color = qc;
+  $('f-once').checked = Q.get('once') === '1';
+}
+if (Q.get('view') === '1') document.body.classList.add('view');
+function buildLink(live) {
+  const q = new URLSearchParams();
+  q.set('name', state.name); if (state.sub) q.set('sub', state.sub);
+  q.set('prizes', state.prizes.join('|')); q.set('color', state.color.slice(1));
+  if (live) { q.set('view', '1'); if (state.once) q.set('once', '1'); }
+  return location.href.split(/[?#]/)[0] + '?' + q.toString();
+}
+async function share(live) {
+  const url = buildLink(live), box = $('shareUrl');
+  box.value = url; box.hidden = false;
+  try { await navigator.clipboard.writeText(url); $('copied').textContent = tr('copied'); }
+  catch (e) { box.focus(); box.select(); $('copied').textContent = tr('copyFail'); }
+}
+$('copyDemo').addEventListener('click', () => share(false));
+$('copyLive').addEventListener('click', () => share(true));
 ['f-name', 'f-sub', 'f-prizes'].forEach(id => $(id).addEventListener('input', () => { state.custom = true; sync(); }));
 function fillDefaults() { $('f-name').value = tr('dName'); $('f-sub').value = tr('dSub'); $('f-prizes').value = tr('dPrizes').join('\n'); }
 function applyLang() {
   document.documentElement.lang = L; document.title = tr('title'); cv.setAttribute('aria-label', tr('aria'));
   document.querySelectorAll('[data-i18n]').forEach(n => n.textContent = tr(n.dataset.i18n));
-  $('lang').textContent = tr('other');
+  $('lang').textContent = LABEL[NEXT[L]];
   if (!state.custom) fillDefaults();
 }
-$('lang').addEventListener('click', () => { L = L === 'ru' ? 'en' : 'ru'; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); sync(); });
+$('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); sync(); });
 $('f-once').addEventListener('change', sync);
 $('reset').addEventListener('click', () => { try { localStorage.removeItem(KEY + '-used'); } catch (e) {} note(''); $('spin').disabled = false; });
 
@@ -179,7 +232,7 @@ function sync() {
   $('title').textContent = state.name; $('subtitle').textContent = state.sub;
   document.documentElement.style.setProperty('--brand', state.color);
   colorsEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === state.color));
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  if (!fromLink) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   draw(); checkOnce();
 }
 function used() { try { return localStorage.getItem(KEY + '-used'); } catch (e) { return null; } }

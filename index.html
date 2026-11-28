@@ -54,8 +54,9 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
       <h1>Tikho</h1>
       <p class="tag" data-i18n="tag">Спокойные игры в браузере. Без регистрации, без проигрышей, с хорошим звуком.</p>
     </div>
-    <div class="lang" role="group" aria-label="Язык">
+    <div class="lang" role="group" aria-label="Язык / Language / Тіл">
       <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang="kk" aria-pressed="false">ҚАЗ</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
   </header>
@@ -113,6 +114,11 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 <script>
 (() => {
   const T = {
+    kk: {tag: 'Браузердегі тыныш ойындар. Тіркелусіз, ұтылусыз, жақсы дыбыспен.', pond: 'Түнгі тоған', pondText: 'Суды түртіп, жарқырауықтарды оят және олардан шоқжұлдыз жина.',
+      garden: 'Тас бағы', gardenText: 'Құмға тырмамен өрнек сал, жел дыбысымен тас пен мүк қой.', play: 'Ойнау', soonThumb: 'Жақында',
+      stack: 'Тас мұнара', stackText: 'Жағада тастарды мұнараға теңестір. Құласа, жаңасын бастайсың.', thread: 'Жіпті шеш', threadText: 'Сызықтар қиылыспайынша түйіндерді жылжыт.',
+      soon: 'Әзірленуде', biz: 'Бизнес үшін', bizText: 'Ұтыс ойындары мен акцияларға арналған интерактивті беттерді 1 күнде жасаймыз.', wheel: 'Сыйлық дөңгелегі',
+      wheelText: 'Дүкен немесе кафе үшін ұтыс: өз сыйлықтарыңыз, түстеріңіз және атауыңыз. Беттің өзінде баптап көріңіз.', try: 'Байқап көру', footer: 'Tikho, 2026. Әр апта жаңа ойындар.'},
     en: {tag: 'Calm games in your browser. No sign-up, no losing, good sound.', pond: 'Night Pond', pondText: 'Touch the water, wake the fireflies and gather them into constellations.',
       garden: 'Stone Garden', gardenText: 'Rake patterns in the sand, place stones and moss to the sound of wind.', play: 'Play', soonThumb: 'Coming soon',
       stack: 'Stone Stack', stackText: 'Balance stones into a tower on the shore. If it falls, start a new one.', thread: 'Untangle', threadText: 'Move the knots until no lines cross.',
@@ -128,7 +134,9 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
   let saved = null; try { saved = localStorage.getItem('tikho-lang'); } catch (e) {}
-  setLang(saved || ((navigator.language || 'ru').startsWith('ru') ? 'ru' : 'en'));
+  const nav = (navigator.language || 'ru').toLowerCase();
+  if (saved !== 'ru' && saved !== 'en' && saved !== 'kk') saved = null;
+  setLang(saved || (nav.startsWith('kk') ? 'kk' : nav.startsWith('ru') ? 'ru' : 'en'));
 })();
 </script>
 </body>

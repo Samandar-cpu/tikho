@@ -87,13 +87,22 @@ const STR = {
     empty: 'The sand is waiting for its first lines', rk: n => enp(n, 'line', 'lines'), st: n => enp(n, 'stone', 'stones'), ms: n => enp(n, 'moss patch', 'moss patches'),
     hStart: 'Drag your finger across the sand', hBack: 'Your garden is still here. Carry on', hStone: 'Tap the sand to place a stone. Rings will appear around it',
     hMoss: 'Moss looks lovely next to stones', hStoneDone: 'Try raking around the stone', hTools: 'Stones and moss are in the tray below. Give them a try',
-    hCleared: 'Fresh sand. Undo brings your last garden back'}
+    hCleared: 'Fresh sand. Undo brings your last garden back'},
+  kk: {title: 'Тас бағы', aria: 'Тас бағына арналған құм. Тырмамен сызу үшін саусағыңды жүргіз, тас пен мүк қой.',
+    snd: 'Дыбыс', mus: 'Жел', other: 'RU', tools: 'Құралдар', rake: 'Тырма', stone: 'Тас', moss: 'Мүк', undo: 'Артқа', clear: 'Тегістеу',
+    empty: 'Құм алғашқы сызықтарды күтіп тұр', rk: n => `${n} сызық`, st: n => `${n} тас`, ms: n => `${n} мүк`,
+    hStart: 'Саусағыңды құммен жүргіз', hBack: 'Бағың орнында. Жалғастыр', hStone: 'Тас қою үшін құмды түрт. Айналасында шеңберлер пайда болады',
+    hMoss: 'Мүк тастың жанында әдемі көрінеді', hStoneDone: 'Тастың айналасын тырмамен сызып көр', hTools: 'Төменде тас пен мүк бар. Қолданып көр',
+    hCleared: 'Құм тап-таза. «Артқа» бұрынғы бағыңды қайтарады'}
 };
 const enp = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const LANG_KEY = 'tikho-lang';
+const NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
 let L = 'ru';
-try { L = localStorage.getItem(LANG_KEY) || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en'); } catch (e) {}
+const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
+try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
+if (!STR[L]) L = 'ru';
 const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
 let hintKey = 'hStart';
 function applyLang() {
@@ -101,13 +110,13 @@ function applyLang() {
   document.querySelector('.brand h1').textContent = tr('title'); document.title = tr('title');
   cv.setAttribute('aria-label', tr('aria'));
   document.getElementById('snd').textContent = tr('snd'); document.getElementById('mus').textContent = tr('mus');
-  document.getElementById('lang').textContent = tr('other');
+  document.getElementById('lang').textContent = LABEL[NEXT[L]];
   document.querySelector('.tray').setAttribute('aria-label', tr('tools'));
   document.querySelectorAll('.tool').forEach(b => b.textContent = tr(b.dataset.tool));
   undoBtn.textContent = tr('undo'); clearBtn.textContent = tr('clear');
   hintEl.textContent = tr(hintKey); updateUI();
 }
-document.getElementById('lang').addEventListener('click', () => { L = L === 'ru' ? 'en' : 'ru'; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
+document.getElementById('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
