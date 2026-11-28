@@ -48,6 +48,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointe
   <div class="controls">
     <button id="snd" type="button" aria-pressed="true">Звуки</button>
     <button id="mus" type="button" aria-pressed="false">Музыка</button>
+    <button id="lang" type="button">EN</button>
   </div>
 </div>
 <div class="hint" id="hint">Коснись воды, чтобы разбудить светлячков</div>
@@ -56,6 +57,34 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointe
 (() => {
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const countEl = document.getElementById('count'), hintEl = document.getElementById('hint');
+const STR = {
+  ru: {title: 'Ночной пруд', aria: 'Ночной пруд. Нажимай на воду, чтобы будить светлячков, и на небо, чтобы запустить падающую звезду.',
+    snd: 'Звуки', mus: 'Музыка', other: 'EN', empty: 'На небе пока нет звёзд',
+    count: (n, c) => `${n} ${plural(n, 'звезда', 'звезды', 'звёзд')}` + (c ? ` · ${c} ${plural(c, 'созвездие', 'созвездия', 'созвездий')}` : ''),
+    hStart: 'Коснись воды, чтобы разбудить светлячков', hWave: 'Волна разбудит светлячка, если коснётся его', hFive: 'Каждые пять звёзд складываются в созвездие'},
+  en: {title: 'Night Pond', aria: 'Night Pond. Tap the water to wake fireflies, and the sky for a shooting star.',
+    snd: 'Sound', mus: 'Music', other: 'RU', empty: 'No stars in the sky yet',
+    count: (n, c) => enp(n, 'star', 'stars') + (c ? ` · ${enp(c, 'constellation', 'constellations')}` : ''),
+    hStart: 'Touch the water to wake the fireflies', hWave: 'A ripple wakes any firefly it touches', hFive: 'Every five stars form a constellation'}
+};
+const enp = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const LANG_KEY = 'tikho-lang';
+let L = 'ru';
+try { L = localStorage.getItem(LANG_KEY) || ((navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en'); } catch (e) {}
+const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
+let hintKey = 'hStart';
+function applyLang() {
+  document.documentElement.lang = L;
+  document.querySelector('.brand h1').textContent = tr('title'); document.title = tr('title');
+  cv.setAttribute('aria-label', tr('aria'));
+  document.getElementById('snd').textContent = tr('snd'); document.getElementById('mus').textContent = tr('mus');
+  document.getElementById('lang').textContent = tr('other');
+  hintEl.textContent = tr(hintKey); updateCount();
+}
+document.getElementById('lang').addEventListener('click', () => { L = L === 'ru' ? 'en' : 'ru'; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
+document.getElementById('lang').addEventListener('pointerdown', e => e.stopPropagation());
+
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPD = RM ? 0.55 : 1;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -159,7 +188,7 @@ function wake(i) {
   const f = flies.splice(i, 1)[0], g = Math.floor(seq / 5), tg = pickStar(g); seq++;
   risers.push({sx: f.x, sy: f.y, tx: tg.x, ty: tg.y, g, t: 0, dur: rnd(3.4, 4.6) / SPD, ph: rnd(0, TAU), trail: []});
   bell(SCALE[clamp(Math.round((1 - f.y / H) * 6) + 3, 3, 10)], .12, 0, 2);
-  if (!firstRise) { firstRise = true; setHint('Каждые пять звёзд складываются в созвездие', 6); }
+  if (!firstRise) { firstRise = true; setHint('hFive', 6); }
 }
 function addStar(r) {
   stars.push({x: r.tx, y: r.ty, g: r.g, b: t});
@@ -172,12 +201,12 @@ function addStar(r) {
 function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; }
 function groups() { const m = new Map(); for (const s of stars) { if (!m.has(s.g)) m.set(s.g, []); m.get(s.g).push(s); } return m; }
 function updateCount() {
-  const n = stars.length; if (!n) { countEl.textContent = 'На небе пока нет звёзд'; return; }
+  const n = stars.length; if (!n) { countEl.textContent = tr('empty'); return; }
   let c = 0; for (const [, a] of groups()) if (a.length >= 5) c++;
-  countEl.textContent = `${n} ${plural(n, 'звезда', 'звезды', 'звёзд')}` + (c ? ` · ${c} ${plural(c, 'созвездие', 'созвездия', 'созвездий')}` : '');
+  countEl.textContent = tr('count', n, c);
 }
 let hintTimer = 0, taps = 0, firstRise = false;
-function setHint(text, secs) { hintEl.textContent = text; hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.add('gone'), secs * 1000); }
+function setHint(key, secs) { hintKey = key; hintEl.textContent = tr(key); hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.add('gone'), secs * 1000); }
 
 /* ---------- input ---------- */
 cv.addEventListener('pointerdown', e => {
@@ -186,7 +215,7 @@ cv.addEventListener('pointerdown', e => {
   if (y > HZ + 4) {
     ripples.push({x, y, r: 0, max: Math.min(W, H) * .34, spd: 90 * SPD, amb: false});
     bell(noteForX(x), .2);
-    if (++taps === 1 && !firstRise) setHint('Волна разбудит светлячка, если коснётся его', 5);
+    if (++taps === 1 && !firstRise) setHint('hWave', 5);
   } else {
     const dir = x > W / 2 ? -1 : 1;
     shoots.push({x, y, vx: dir * rnd(260, 380) * SPD, vy: rnd(70, 130) * SPD, life: 1});
@@ -376,7 +405,7 @@ function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
 function start(data) {
   load(data && Array.isArray(data.stars) ? data : null);
   resize(); for (let i = 0; i < 9; i++) spawnFly(true);
-  updateCount(); setHint(hintEl.textContent, 7);
+  applyLang(); setHint('hStart', 7);
   requestAnimationFrame(frame);
 }
 addEventListener('resize', resize);

@@ -40,6 +40,9 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(2.6rem,7vw,4rem);l
 .card a.play{margin-top:auto;align-self:flex-start;display:inline-block;margin-top:12px;padding:.55rem 1.1rem;border-radius:999px;background:var(--accent);color:var(--card);font-weight:700;text-decoration:none}
 .card a.cover{display:block}
 .badge{align-self:flex-start;margin-top:12px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.25rem .65rem}
+h2.section{font-family:var(--display);font-size:1.8rem;margin:56px 0 0}
+.section-sub{margin:.4rem 0 0;color:var(--muted)}
+.section-sub + .grid{margin-top:24px}
 footer{margin-top:48px;color:var(--muted);font-size:.9rem}
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .25s,box-shadow .25s}.card:not(.soon):hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(20,30,50,.12)}}
 </style>
@@ -92,6 +95,19 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     </article>
   </main>
 
+  <h2 class="section" data-i18n="biz">Для бизнеса</h2>
+  <p class="section-sub" data-i18n="bizText">Делаем интерактивные страницы для розыгрышей и акций за 1 день.</p>
+  <section class="grid">
+    <article class="card">
+      <a class="cover" href="demos/wheel/" tabindex="-1" aria-hidden="true"><img class="thumb" src="assets/wheel.jpg" alt="" width="800" height="600"></a>
+      <div class="body">
+        <h2 data-i18n="wheel">Колесо призов</h2>
+        <p data-i18n="wheelText">Розыгрыш для магазина или кафе: свои призы, цвета и название. Попробуйте настроить прямо на странице.</p>
+        <a class="play" href="demos/wheel/" data-i18n="try">Попробовать</a>
+      </div>
+    </article>
+  </section>
+
   <footer data-i18n="footer">Tikho, 2026. Новые игры каждую неделю.</footer>
 </div>
 <script>
@@ -100,7 +116,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.9rem}
     en: {tag: 'Calm games in your browser. No sign-up, no losing, good sound.', pond: 'Night Pond', pondText: 'Touch the water, wake the fireflies and gather them into constellations.',
       garden: 'Stone Garden', gardenText: 'Rake patterns in the sand, place stones and moss to the sound of wind.', play: 'Play', soonThumb: 'Coming soon',
       stack: 'Stone Stack', stackText: 'Balance stones into a tower on the shore. If it falls, start a new one.', thread: 'Untangle', threadText: 'Move the knots until no lines cross.',
-      soon: 'In progress', footer: 'Tikho, 2026. New games every week.'}
+      soon: 'In progress', biz: 'For business', bizText: 'We build interactive pages for giveaways and promotions in 1 day.', wheel: 'Prize Wheel', wheelText: 'A giveaway for a shop or café: your own prizes, colours and name. Try customising it right on the page.', try: 'Try it', footer: 'Tikho, 2026. New games every week.'}
   };
   const nodes = [...document.querySelectorAll('[data-i18n]')];
   nodes.forEach(n => n.dataset.ru = n.textContent);
