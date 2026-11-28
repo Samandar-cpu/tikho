@@ -172,7 +172,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '1.4', N = 18;
+const VERSION = '1.5', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -180,14 +180,14 @@ const STR = {
   ru: {title: 'Пчелиное королевство', sub: 'Верни королевство юной королеве Миле', play: 'Играть', hive: 'Улей', settings: 'Настройки', mapT: 'Карта королевства',
     ch: ['Солнечный луг', 'Тёмный лес', 'Шершневы горы'], chK: n => `Глава ${n}`, level: n => `Уровень ${n}`,
     go: 'В бой!', back: 'Карта', pause: 'Пауза', resume: 'Продолжить', restart: 'Заново', next: 'Дальше', retry: 'Ещё раз',
-    win: 'Победа!', lose: 'Враги победили', loseText: 'Улучши пчёл в улье и попробуй снова.', got: n => `Мёд: +${n}`, honey: n => `Мёд: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Победа!', lose: 'Враги победили', loseText: 'Улучши пчёл в улье и попробуй снова.', helpNext: n => `В следующий раз королева пришлёт подмогу: +${n} пчёл в каждый улей, а враги станут слабее.`, helpOn: n => `Подмога королевы: +${n} пчёл в каждом улье`, got: n => `Мёд: +${n}`, honey: n => `Мёд: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Победа', s2: t => `Быстрее ${t}`, s3: 'Не потерять ни одного улья', locked: n => `Сначала пройди уровень ${n}`,
     hiveT: 'Улей королевы', hiveGo: n => `Уровень ${n}`, dance: 'Танец', danceS: n => `${n} с`,
     up_speed: 'Разведчицы', d_speed: 'Пчёлы летают быстрее', up_growth: 'Кормилицы', d_growth: 'Ульи растят пчёл быстрее',
     up_start: 'Стражницы', d_start: 'Больше пчёл в начале уровня', up_dance: 'Танцовщицы', d_dance: 'Танец королевы длится дольше',
     buy: c => `${c} 🍯`, max: 'Максимум', lv: (a, b) => `${a}/${b}`,
     h_drag: 'Проведи пальцем от своего улья к цветку', h_flowers: 'Цветы дают мёд и новых пчёл', h_attack: 'Когда пчёл больше, отправь их в гнездо ос', h_multi: 'Проведи через несколько ульев сразу, чтобы ударить вместе', h_dance: 'Нажми «Танец»: пчёлы ускорятся',
-    tips: {3: 'Новое: танец королевы. Кнопка внизу на время ускоряет пчёл, а ульи растят их вдвое быстрее.', 7: 'Новое: дупло. Оно не растит пчёл, но взять его вдвое труднее. Займи дупло первым!', 13: 'Новое: шершни. Они нападают на всех. Иногда выгодно подождать, пока шершни и осы ослабят друг друга.'},
+    tips: {4: 'Каждый взмах отправляет половину пчёл из улья. Не опустошай ульи до нуля: осы заберут их.', 3: 'Новое: танец королевы. Кнопка внизу на время ускоряет пчёл, а ульи растят их вдвое быстрее.', 7: 'Новое: дупло. Оно не растит пчёл, но взять его вдвое труднее. Займи дупло первым!', 13: 'Новое: шершни. Они нападают на всех. Иногда выгодно подождать, пока шершни и осы ослабят друг друга.'},
     chIntro: ['Осы захватили Солнечный луг. Юная королева Мила собирает первый рой. Отправляй пчёл к цветам и прогони ос!', 'Осы отступили в Тёмный лес и засели в старых дуплах. Выбей их оттуда.', 'В горах живут шершни. Они воюют и с осами, и с нами. Пусть враги ослабят друг друга, а потом бей!'],
     chBoss: ['Гнездо королевы ос. Собери всех пчёл и освободи луг!', 'Сердце леса: главное гнездо ос. Возьми его, и лес снова наш.', 'Пик шершней. Последняя битва за королевство!'],
     chFlavor: ['Захвати цветы и прогони ос с поляны.', 'Займи дупла и выбей ос из чащи.', 'Не дай шершням и осам захватить перевал.'],
@@ -198,14 +198,14 @@ const STR = {
   kk: {title: 'Ара патшалығы', sub: 'Патшалықты жас патшайым Милаға қайтар', play: 'Ойнау', hive: 'Ұя', settings: 'Баптаулар', mapT: 'Патшалық картасы',
     ch: ['Күн шалғыны', 'Қараңғы орман', 'Мүйізқұрт таулары'], chK: n => `${n}-тарау`, level: n => `${n}-деңгей`,
     go: 'Алға!', back: 'Карта', pause: 'Үзіліс', resume: 'Жалғастыру', restart: 'Қайта бастау', next: 'Әрі қарай', retry: 'Қайта',
-    win: 'Жеңіс!', lose: 'Жаулар жеңді', loseText: 'Ұяда араларды жақсартып, қайта байқап көр.', got: n => `Бал: +${n}`, honey: n => `Бал: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Жеңіс!', lose: 'Жаулар жеңді', loseText: 'Ұяда араларды жақсартып, қайта байқап көр.', helpNext: n => `Келесі жолы патшайым көмек жібереді: әр ұяға +${n} ара, ал жаулар әлсірейді.`, helpOn: n => `Патшайымның көмегі: әр ұяда +${n} ара`, got: n => `Бал: +${n}`, honey: n => `Бал: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Жеңіс', s2: t => `${t} ішінде`, s3: 'Бірде-бір ұяны жоғалтпау', locked: n => `Алдымен ${n}-деңгейден өт`,
     hiveT: 'Патшайым ұясы', hiveGo: n => `${n}-деңгей`, dance: 'Би', danceS: n => `${n} с`,
     up_speed: 'Барлаушылар', d_speed: 'Аралар жылдамырақ ұшады', up_growth: 'Қоректендірушілер', d_growth: 'Ұялар араны жылдамырақ өсіреді',
     up_start: 'Күзетшілер', d_start: 'Деңгей басында көбірек ара', up_dance: 'Бишілер', d_dance: 'Патшайым биі ұзағырақ созылады',
     buy: c => `${c} 🍯`, max: 'Ең жоғары', lv: (a, b) => `${a}/${b}`,
     h_drag: 'Ұяңнан гүлге қарай саусақпен жүргіз', h_flowers: 'Гүлдер бал мен жаңа аралар береді', h_attack: 'Аралар көп болғанда, сарылар ұясына жібер', h_multi: 'Бірге соғу үшін бірнеше ұя арқылы жүргіз', h_dance: '«Би» батырмасын бас: аралар жылдамдайды',
-    tips: {3: 'Жаңа: патшайым биі. Төмендегі батырма уақытша араларды жылдамдатады, ал ұялар оларды екі есе тез өсіреді.', 7: 'Жаңа: қуыс. Ол ара өсірмейді, бірақ оны алу екі есе қиын. Қуысты бірінші ал!', 13: 'Жаңа: мүйізқұрттар. Олар бәріне шабуыл жасайды. Кейде мүйізқұрттар мен сарылар бір-бірін әлсіреткенше күткен тиімді.'},
+    tips: {4: 'Әр сілтеу ұядағы аралардың жартысын жібереді. Ұяларды бос қалдырма: сарылар оларды алып кетеді.', 3: 'Жаңа: патшайым биі. Төмендегі батырма уақытша араларды жылдамдатады, ал ұялар оларды екі есе тез өсіреді.', 7: 'Жаңа: қуыс. Ол ара өсірмейді, бірақ оны алу екі есе қиын. Қуысты бірінші ал!', 13: 'Жаңа: мүйізқұрттар. Олар бәріне шабуыл жасайды. Кейде мүйізқұрттар мен сарылар бір-бірін әлсіреткенше күткен тиімді.'},
     chIntro: ['Сарылар Күн шалғынын басып алды. Жас патшайым Мила алғашқы үйірін жинап жатыр. Араларды гүлдерге жіберіп, сарыларды қуып шық!', 'Сарылар Қараңғы орманға шегініп, ескі қуыстарға жасырынды. Оларды сол жерден қуып шық.', 'Тауларда мүйізқұрттар тұрады. Олар сарылармен де, бізбен де соғысады. Жаулар бір-бірін әлсіретсін, содан кейін соқ!'],
     chBoss: ['Сарылар патшайымының ұясы. Барлық араны жинап, шалғынды азат ет!', 'Орман жүрегі: сарылардың басты ұясы. Оны ал, сонда орман қайта біздікі.', 'Мүйізқұрттар шыңы. Патшалық үшін соңғы шайқас!'],
     chFlavor: ['Гүлдерді басып алып, сарыларды аланнан қу.', 'Қуыстарды алып, сарыларды тоғайдан қу.', 'Мүйізқұрттар мен сарыларға асуды берме.'],
@@ -216,14 +216,14 @@ const STR = {
   en: {title: 'Bee Kingdom', sub: 'Win the kingdom back for young Queen Mila', play: 'Play', hive: 'Hive', settings: 'Settings', mapT: 'Kingdom map',
     ch: ['Sunny Meadow', 'Dark Forest', 'Hornet Peaks'], chK: n => `Chapter ${n}`, level: n => `Level ${n}`,
     go: 'Fly!', back: 'Map', pause: 'Paused', resume: 'Resume', restart: 'Restart', next: 'Next', retry: 'Try again',
-    win: 'Victory!', lose: 'The enemies won', loseText: 'Upgrade your bees in the hive and try again.', got: n => `Honey: +${n}`, honey: n => `Honey: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Victory!', lose: 'The enemies won', loseText: 'Upgrade your bees in the hive and try again.', helpNext: n => `Next time the queen sends help: +${n} bees in every hive, and the enemies get weaker.`, helpOn: n => `Queen's help: +${n} bees in every hive`, got: n => `Honey: +${n}`, honey: n => `Honey: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Win', s2: t => `Win in under ${t}`, s3: "Don't lose a single hive", locked: n => `Beat level ${n} first`,
     hiveT: "The queen's hive", hiveGo: n => `Level ${n}`, dance: 'Dance', danceS: n => `${n}s`,
     up_speed: 'Scouts', d_speed: 'Bees fly faster', up_growth: 'Nurses', d_growth: 'Hives raise bees faster',
     up_start: 'Guards', d_start: 'More bees at the start of a level', up_dance: 'Dancers', d_dance: "The queen's dance lasts longer",
     buy: c => `${c} 🍯`, max: 'Max', lv: (a, b) => `${a}/${b}`,
     h_drag: 'Drag from your hive to a flower', h_flowers: 'Flowers give honey and new bees', h_attack: 'When you have more bees, send them to the wasp nest', h_multi: 'Sweep across several hives to strike together', h_dance: 'Tap “Dance”: your bees speed up',
-    tips: {3: "New: the queen's dance. The button below speeds up your bees for a while, and hives raise them twice as fast.", 7: 'New: the hollow. It raises no bees, but it is twice as hard to take. Grab it first!', 13: 'New: hornets. They attack everyone. Sometimes it pays to wait while hornets and wasps wear each other down.'},
+    tips: {4: "Each swipe sends half the bees in a hive. Don't empty your hives, or the wasps will take them.", 3: "New: the queen's dance. The button below speeds up your bees for a while, and hives raise them twice as fast.", 7: 'New: the hollow. It raises no bees, but it is twice as hard to take. Grab it first!', 13: 'New: hornets. They attack everyone. Sometimes it pays to wait while hornets and wasps wear each other down.'},
     chIntro: ['Wasps have taken the Sunny Meadow. Young Queen Mila gathers her first swarm. Send bees to the flowers and drive the wasps away!', 'The wasps fell back into the Dark Forest and dug into old hollows. Drive them out.', 'Hornets live in the mountains. They fight the wasps and us alike. Let your enemies wear each other down, then strike!'],
     chBoss: ["The wasp queen's nest. Gather every bee and free the meadow!", 'The heart of the forest: the great wasp nest. Take it and the forest is ours again.', 'Hornet Peak. The final battle for the kingdom!'],
     chFlavor: ['Take the flowers and drive the wasps off the glade.', 'Take the hollows and drive the wasps out of the thicket.', "Don't let hornets and wasps take the pass."],
@@ -240,7 +240,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 
 /* ---------- save (migrates the 5-level prototype) ---------- */
 const SAVE_KEY = 'bee-kingdom-v2';
-const freshSave = () => ({unlocked: 1, honey: 0, up: {speed: 0, growth: 0, start: 0, dance: 0}, stars: {}, best: {}, gift: {day: '', n: 0}, sound: true, music: true});
+const freshSave = () => ({unlocked: 1, honey: 0, up: {speed: 0, growth: 0, start: 0, dance: 0}, stars: {}, best: {}, fails: {}, gift: {day: '', n: 0}, sound: true, music: true});
 let save = freshSave();
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -266,7 +266,7 @@ function makeLevel(n) {
   rows(ph).forEach(r => node('h', .07 + j(), r + j(), 1, 20 + ch * 4, 60));
   const eu = 10 + k * 3 + ch * 10, enemy = [];
   if (ch < 2) {
-    const eh = Math.min(3, ph + (k >= 3 ? 1 : 0) + (boss ? 1 : 0));
+    const eh = Math.min(3, ph + (ch === 1 && k >= 3 ? 1 : 0) + (boss ? 1 : 0));   // chapter 1: as many nests as your hives until the boss
     ({1: [[.93, .5]], 2: [[.93, .3], [.93, .7]], 3: [[.93, .17], [.93, .83], [.77, .5]]})[eh].forEach(p => enemy.push([2, ...p]));
   } else {
     const ew = 1 + (k >= 3 ? 1 : 0), eh = 1 + (k >= 4 ? 1 : 0) + (boss ? 1 : 0);
@@ -285,7 +285,7 @@ function makeLevel(n) {
     const g = 4 + Math.floor(rnd() * 4) + ch * 4 + k, dx = j(), dy = j();
     node('f', c[0] + dx, c[1] + dy, 0, g, 30); node('f', 1 - c[0] - dx, c[1] + dy, 0, g, 30); np--;
   }
-  const ai = {2: {int: Math.max(1.5, 4.5 - .17 * (n - 1)), grow: .7 + .035 * (n - 1), team: ch >= 1, hate: 2 + ch * 3}, 3: {int: Math.max(1.4, 3.9 - .15 * (n - 1)), grow: .8 + .035 * (n - 1), team: true, hate: 8}};
+  const ai = {2: {int: Math.max(2.2, 5 - .15 * (n - 1)), grow: .66 + .03 * (n - 1), team: ch >= 1, hate: 1.5 + ch * 2}, 3: {int: Math.max(2, 4.4 - .13 * (n - 1)), grow: .74 + .03 * (n - 1), team: true, hate: 5}};
   return {n, ch, k, boss, nodes, ai, par: Math.round(35 + nodes.length * 3.5 + ch * 8)};
 }
 const LEVELS = Array.from({length: N}, (_, i) => makeLevel(i + 1));
@@ -293,7 +293,7 @@ const UPGRADES = [{id: 'speed', max: 5}, {id: 'growth', max: 5}, {id: 'start', m
 
 /* ---------- world ---------- */
 let W = 0, H = 0, S = 1, DPR = 1, t = 0, mode = 'title', cur = 1, elapsed = 0, honeyRun = 0, honeyTick = 0, paused = false, simSpeed = 1;
-let nodes = [], swarms = [], fx = [], deco = [], aiTimer = {}, lostHive = false, sentOnce = false, danceT = 0, danceCd = 0, lastResult = null;
+let nodes = [], swarms = [], fx = [], deco = [], aiTimer = {}, runAI = {}, help = 0, lostHive = false, sentOnce = false, danceT = 0, danceCd = 0, lastResult = null;
 const OWN = {0: ['#efe8d4', '#c9bfa3'], 1: ['#ffd36b', '#d8901a'], 2: ['#e9776a', '#9e2f26'], 3: ['#b48ad8', '#5e3a87']};
 const tall = () => H > W * 1.1;
 const lvl = () => LEVELS[cur - 1];
@@ -701,12 +701,14 @@ function applyLang() {
 /* ---------- level ---------- */
 function startLevel(n) {
   cur = n; const lv = lvl();
-  nodes = lv.nodes.map((d, i) => ({i, type: d.type, lx: d.lx, ly: d.ly, owner: d.owner, units: d.units + (d.owner === 1 ? save.up.start * 2 : 0), cap: d.cap, royal: !!d.royal, acc: 0, pulse: 0, x: 0, y: 0}));
+  help = Math.min(3, save.fails[n] || 0);   // queen's help after losses: more bees, slower and calmer enemies
+  runAI = {}; for (const f of [2, 3]) runAI[f] = Object.assign({}, lv.ai[f], {int: lv.ai[f].int * (1 + .25 * help), grow: lv.ai[f].grow * (1 - .1 * help), hate: lv.ai[f].hate * (1 - .25 * help)});
+  nodes = lv.nodes.map((d, i) => ({i, type: d.type, lx: d.lx, ly: d.ly, owner: d.owner, units: d.units + (d.owner === 1 ? save.up.start * 2 + help * 6 : 0), cap: d.cap, royal: !!d.royal, acc: 0, pulse: 0, x: 0, y: 0}));
   nodes.forEach(place); swarms = []; fx = []; elapsed = 0; honeyRun = 0; honeyTick = 0; lostHive = false; sentOnce = false; danceT = 0; danceCd = 4; lastResult = null;
-  aiTimer = {2: lv.ai[2].int, 3: lv.ai[3].int * 1.2};
+  aiTimer = {2: runAI[2].int, 3: runAI[3].int * 1.2};
   const rnd = mulberry(n * 31 + 5); deco = Array.from({length: 22}, () => ({fx: rnd(), fy: rnd()}));
   setMode('play'); show(null); updateDance(); clearTimeout(hintTimer); hintKey = ''; $('hint').classList.add('gone');
-  if (n === 1) setHint('h_drag', 8); else if (n === 2) setHint('h_attack', 7); else if (n === 3) { setHint('h_multi', 6); setTimeout(() => { if (mode === 'play' && cur === 3 && !paused) setHint('h_dance', 6); }, 7000); }
+  if (help) setHint('', 6, tr('helpOn', help * 6)); else if (n === 1) setHint('h_drag', 8); else if (n === 2) setHint('h_attack', 7); else if (n === 3) { setHint('h_multi', 6); setTimeout(() => { if (mode === 'play' && cur === 3 && !paused) setHint('h_dance', 6); }, 7000); }
 }
 function send(from, to, owner) {
   if (!from || !to || from === to || from.owner !== owner) return false;
@@ -735,10 +737,10 @@ function aiStep(f) {
   const from = mine.sort((a, b) => b.units - a.units)[0], force = Math.floor(from.units / 2);
   const inc = to => swarms.filter(s => s.to === to && s.owner === f).reduce((a, s) => a + s.n, 0);
   const price = n => (n.type === 't' ? n.units * 2 : n.units);
-  const targets = nodes.filter(n => n.owner !== f).map(n => ({n, score: price(n) + 2 - inc(n) + Math.hypot(n.x - from.x, n.y - from.y) / (60 * S) - (n.type === 'h' ? 3 : 0) - (n.type === 't' ? 2 : 0) - (n.owner === 1 ? lvl().ai[f].hate : 0)}))
+  const targets = nodes.filter(n => n.owner !== f).map(n => ({n, score: price(n) + 2 - inc(n) + Math.hypot(n.x - from.x, n.y - from.y) / (60 * S) - (n.type === 'h' ? 3 : 0) - (n.type === 't' ? 2 : 0) - (n.owner === 1 ? runAI[f].hate : 0)}))
     .filter(o => price(o.n) + 3 < force + inc(o.n)).sort((a, b) => a.score - b.score);
   if (targets.length) { send(from, targets[0].n, f); return; }
-  if (lvl().ai[f].team && Math.random() < .55) {
+  if (runAI[f].team && Math.random() < .55) {
     const army = nodes.filter(n => n.owner === f && n.units > 8), pool = army.reduce((a, n) => a + Math.floor(n.units / 2), 0);
     const goal = nodes.filter(n => n.owner !== f).sort((a, b) => price(a) - price(b) - (a.owner === 1 ? 2 : 0))[0];
     if (goal && army.length > 1 && pool > price(goal) + 4) { army.forEach(n => send(n, goal, f)); return; }
@@ -753,7 +755,8 @@ function finish(won) {
     save.stars[cur] = Math.max(save.stars[cur] || 0, stars);
     const b = save.best[cur] || [false, false, false]; save.best[cur] = b.map((v, i) => v || got[i]);
     if (cur === save.unlocked) save.unlocked = Math.min(N + 1, save.unlocked + 1);
-  }
+    delete save.fails[cur];
+  } else save.fails[cur] = (save.fails[cur] || 0) + 1;
   persist(); lastResult = {won, got, stars, reward};
   setMode('end'); initAudio(); fillEnd(); show('end'); $('endNext').focus();
   if (won) [0, 2, 4, 5].forEach((k, i) => tone(SC[k], .12, .7, 'triangle', i * .12)); else [3, 1, 0].forEach((k, i) => tone(SC[k] / 2, .1, .6, 'sine', i * .18));
@@ -762,7 +765,7 @@ function fillEnd() {
   const r = lastResult, L0 = lvl();
   $('endK').textContent = `${tr('ch')[L0.ch]} · ${tr('level', cur)}`; $('endTitle').textContent = r.won ? (cur === N ? tr('done') : tr('win')) : tr('lose');
   $('stars').innerHTML = [0, 1, 2].map(k => `<span class="${r.got[k] ? '' : 'off'}">★</span>`).join('');
-  $('endCrit').innerHTML = r.won ? [tr('s1'), tr('s2', fmtTime(L0.par)), tr('s3')].map((s, i) => `<li class="${r.got[i] ? 'ok' : ''}">${r.got[i] ? '✓' : '·'} ${s}</li>`).join('') + (cur === N ? `<li>${tr('doneText')}</li>` : '') : `<li>${tr('loseText')}</li>`;
+  $('endCrit').innerHTML = r.won ? [tr('s1'), tr('s2', fmtTime(L0.par)), tr('s3')].map((s, i) => `<li class="${r.got[i] ? 'ok' : ''}">${r.got[i] ? '✓' : '·'} ${s}</li>`).join('') + (cur === N ? `<li>${tr('doneText')}</li>` : '') : `<li>${tr('loseText')}</li>` + (save.fails[cur] <= 3 ? `<li>${tr('helpNext', save.fails[cur] * 6)}</li>` : '');
   $('endHoney').textContent = tr('got', r.reward);
   $('endNext').textContent = r.won ? tr('next') : tr('retry'); $('endHive').textContent = tr('hive'); $('endMap').textContent = tr('back');
   $('endNext').hidden = r.won && cur === N;
@@ -881,12 +884,12 @@ function update(dt) {
   for (const n of nodes) {
     if (n.owner === 0 || n.type === 't') continue;
     const base = n.type === 'h' ? 1 / 1.05 : n.type === 'F' ? 1 / 1.9 : 1 / 2.6;
-    const mul = n.owner === 1 ? growthMul() * (dancing ? 2 : 1) : lv.ai[n.owner].grow;
+    const mul = n.owner === 1 ? growthMul() * (dancing ? 2 : 1) : runAI[n.owner].grow;
     if (n.units < n.cap) { n.acc += base * mul * dt; while (n.acc >= 1) { n.acc -= 1; n.units = Math.min(n.cap, n.units + 1); } }
   }
   honeyTick += dt; if (honeyTick >= 3) { honeyTick -= 3; honeyRun += nodes.filter(n => n.owner === 1 && n.type === 'f').length + nodes.filter(n => n.owner === 1 && n.type === 'F').length * 3; updateHud(); }
   for (let i = swarms.length - 1; i >= 0; i--) { const s = swarms[i]; s.p += dt / s.dur * (s.owner === 1 && dancing ? 1.5 : 1); if (s.p >= 1) { swarms.splice(i, 1); arrive(s); } }
-  for (const f of [2, 3]) { if (!nodes.some(n => n.owner === f)) continue; aiTimer[f] -= dt; if (aiTimer[f] <= 0) { aiStep(f); aiTimer[f] = lv.ai[f].int * (.8 + Math.random() * .4); } }
+  for (const f of [2, 3]) { if (!nodes.some(n => n.owner === f)) continue; aiTimer[f] -= dt; if (aiTimer[f] <= 0) { aiStep(f); aiTimer[f] = runAI[f].int * (.8 + Math.random() * .4); } }
   const alive = o => nodes.some(n => n.owner === o) || swarms.some(s => s.owner === o);
   if (!alive(2) && !alive(3)) finish(true); else if (!alive(1)) finish(false);
 }
@@ -993,7 +996,7 @@ function frame(now) {
 resize(); buildSprites(); applyLang(); goTitle();
 requestAnimationFrame(frame);
 window.__bees = {
-  get state() { return {mode, cur, paused, elapsed, danceT, danceCd, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
+  get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
   send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y,
   sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const row = (list, y, k) => list.forEach((n, i) => spr(n, W * (i + 1) / (list.length + 1), y, k));
     row(['skep1', 'skep0', 'nest2', 'nest3', 'fort1', 'fort0', 'big1', 'flower3'], H * .3, 4); row(['bee1', 'wasp1', 'hornet1', 'queen1', 'scout1', 'nurse1', 'guard1', 'dancer1'], H * .72, 4); }
