@@ -138,6 +138,7 @@ const STR = {
     menuBack: 'Маяк ждёт тебя. Лодки снова ищут дорогу домой.',
     introText: 'Маяк не гас сорок лет. Теперь он твой. Ночью лодки ищут дорогу домой сквозь туман, и только твой свет покажет им, где рифы. Держи его зажжённым, и бухта вспомнит своих.',
     introSign: 'Твоя бабушка Айсулу', h1: 'Веди луч пальцем или мышкой. Лодки плывут к свету', h2: 'Рифы видно только в луче. Веди лодку в обход',
+    hDrag: 'Фонарь можно передвинуть: зажми его и тяни',
     h3: 'Фонарь удержит лодку на месте, пока ведёшь другую', hBump: 'Лодка упёрлась в риф. Посвети в обход', hDock: 'Лодка у причала',
     winTitle: 'Все лодки дома', s1: 'Все лодки у причала', s2: 'Ни одного столкновения с рифом', s3: 'Не больше одного фонаря',
     cargo: (p, r) => `Груз: доски ×${p}` + (r ? `, верёвка ×${r}` : ''), toDay: 'Встретить утро', again: 'Переиграть ночь',
@@ -163,6 +164,7 @@ const STR = {
     menuBack: 'Маяк сені күтіп тұр. Қайықтар тағы да үйге жол іздеп жүр.',
     introText: 'Маяк қырық жыл бойы сөнген жоқ. Енді ол сенікі. Түнде қайықтар тұман арқылы үйге жол іздейді, ал тек сенің жарығың оларға рифтерді көрсетеді. Оны жанып тұратындай ұста, сонда шығанақ өз адамдарын еске алады.',
     introSign: 'Әжең Айсұлу', h1: 'Сәулені саусақпен не тінтуірмен жүргіз. Қайықтар жарыққа жүзеді', h2: 'Рифтер тек сәуледе көрінеді. Қайықты айналып өткіз',
+    hDrag: 'Шамды жылжытуға болады: оны басып тұрып сүйре',
     h3: 'Шам қайықты орнында ұстайды, сен басқасын жүргізгенше', hBump: 'Қайық рифке тірелді. Айналып жарық түсір', hDock: 'Қайық айлақта',
     winTitle: 'Барлық қайық үйде', s1: 'Барлық қайық айлақта', s2: 'Рифке бірде-бір соқтығыс жоқ', s3: 'Бір шамнан артық емес',
     cargo: (p, r) => `Жүк: тақтай ×${p}` + (r ? `, арқан ×${r}` : ''), toDay: 'Таңды қарсы алу', again: 'Түнді қайта ойнау',
@@ -188,6 +190,7 @@ const STR = {
     menuBack: 'The lighthouse is waiting. The boats are looking for their way home again.',
     introText: 'The lighthouse has not gone dark in forty years. Now it is yours. At night boats look for their way home through the fog, and only your light can show them the reefs. Keep it burning and the cove will remember its people.',
     introSign: 'Your grandmother Aisulu', h1: 'Guide the beam with your finger or mouse. Boats sail towards the light', h2: 'Reefs only show in the beam. Lead the boat around them',
+    hDrag: 'You can move a lantern: press and hold it, then drag',
     h3: 'A lantern keeps a boat in place while you guide another', hBump: 'A boat bumped a reef. Light a way around it', hDock: 'A boat reached the pier',
     winTitle: 'Every boat is home', s1: 'All boats at the pier', s2: 'No reef bumps', s3: 'One lantern or fewer',
     cargo: (p, r) => `Cargo: planks ×${p}` + (r ? `, rope ×${r}` : ''), toDay: 'Greet the morning', again: 'Replay the night',
@@ -362,16 +365,28 @@ $('unpeek').addEventListener('click', () => { $('unpeek').hidden = true; $('day'
 $('nextNight').addEventListener('click', () => { const n = Math.min(save.night, NIGHTS.length); startNight(save.done ? NIGHTS.length : n); });
 $('buoy').addEventListener('click', () => {
   if (buoysLeft <= 0 || mode !== 'night') return;
-  buoys.push({x: spot.x, y: spot.y, fx: spot.x / W, fy: spot.y / H, born: t}); buoysLeft--; buoysUsed++; bell(SCALE[6], .12); updateUI();
+  buoys.push({x: spot.x, y: spot.y, fx: spot.x / W, fy: spot.y / H, born: t}); buoysLeft--; buoysUsed++; bell(SCALE[6], .12); updateUI(); hintOnce('hDrag', 5);
 });
 document.querySelectorAll('.controls button, .bottom button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
 
 /* ---------- input ---------- */
-let dragging = false;
+let dragging = false, held = null;
 function setAim(e) { aim.x = clamp(e.clientX, 10, W - 10); aim.y = clamp(e.clientY, 10, H - 10); }
-cv.addEventListener('pointerdown', e => { if (mode !== 'night') return; initAudio(); dragging = true; cv.setPointerCapture(e.pointerId); setAim(e); });
-cv.addEventListener('pointermove', e => { if (mode !== 'night') return; if (dragging || e.pointerType === 'mouse') setAim(e); });
-const up = () => { dragging = false; };
+// a lantern under the finger is grabbed and dragged; anywhere else the press steers the beam
+const buoyAt = (x, y) => buoys.filter(b => Math.hypot(b.x - x, b.y - y) < Math.max(30 * S, 28)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'night') return; initAudio(); cv.setPointerCapture(e.pointerId);
+  const b = buoyAt(e.clientX, e.clientY);
+  if (b) { held = {b, dx: b.x - e.clientX, dy: b.y - e.clientY}; cv.style.cursor = 'grabbing'; bell(SCALE[5], .06, 0, 1.2); return; }
+  dragging = true; setAim(e);
+});
+cv.addEventListener('pointermove', e => {
+  if (mode !== 'night') return;
+  if (held) { const b = held.b; b.x = clamp(e.clientX + held.dx, 12, W - 12); b.y = clamp(e.clientY + held.dy, 12, H * .88); b.fx = b.x / W; b.fy = b.y / H; return; }
+  if (dragging || e.pointerType === 'mouse') setAim(e);
+  if (e.pointerType === 'mouse') cv.style.cursor = buoyAt(e.clientX, e.clientY) ? 'grab' : 'crosshair';
+});
+const up = () => { if (held) { bell(SCALE[6], .08, 0, 1.6); held = null; cv.style.cursor = 'crosshair'; } dragging = false; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 /* ---------- night simulation ---------- */
@@ -615,7 +630,7 @@ resize();
 if (save.phase !== 'intro') { curNight = Math.min(save.night, NIGHTS.length); rocks = genRocks(curNight); layout(); }
 applyLang(); showMenu(); $('start').focus();
 requestAnimationFrame(frame);
-window.__cove = {get state() { return {mode, night: curNight, save: JSON.parse(JSON.stringify(save)), boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
+window.__cove = {get state() { return {buoys: buoys.map(b => ({x: b.x, y: b.y})), mode, night: curNight, save: JSON.parse(JSON.stringify(save)), boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
 })();
 </script>
 </body>
