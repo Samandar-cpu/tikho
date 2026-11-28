@@ -58,6 +58,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btns.col{flex-direction:column;align-items:stretch}
 .ver{margin:12px 0 0!important;font:700 .75rem var(--body)!important;color:#b8ad8f;text-align:right}
+#credit{margin-top:2px!important}
 #titleScreen{background:transparent;align-content:center}
 .logo{text-align:center;max-width:420px;width:100%}
 .logo h1{font-family:var(--display);font-size:clamp(2.3rem,9vw,3.8rem);line-height:1.02;margin:0;color:#3a2a0e;text-shadow:0 3px 0 #fff3c4,0 8px 24px rgba(60,40,0,.3);text-wrap:balance}
@@ -154,6 +155,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div class="row" style="border:0"><span></span><button class="btn ghost" id="sReset" type="button">Сбросить прогресс</button></div>
     <div class="btns"><button class="btn" id="sClose" type="button">Готово</button></div>
     <p class="ver" id="ver"></p>
+    <p class="ver" id="credit"></p>
   </div>
 </div>
 <div class="overlay" id="gift" hidden>
@@ -172,7 +174,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '1.0', N = 18;
+const VERSION = '1.1', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -192,7 +194,7 @@ const STR = {
     chBoss: ['Гнездо королевы ос. Собери всех пчёл и освободи луг!', 'Сердце леса: главное гнездо ос. Возьми его, и лес снова наш.', 'Пик шершней. Последняя битва за королевство!'],
     chFlavor: ['Захвати цветы и прогони ос с поляны.', 'Займи дупла и выбей ос из чащи.', 'Не дай шершням и осам захватить перевал.'],
     done: 'Королевство свободно!', doneText: 'Луг, лес и горы снова цветут. Мила стала настоящей королевой. Переигрывай уровни, чтобы собрать все звёзды.',
-    sSound: 'Звуки', sMusic: 'Музыка', sLang: 'Язык', on: 'Вкл', off: 'Выкл', sReset: 'Сбросить прогресс', sResetSure: 'Точно? Нажми ещё раз', sClose: 'Готово', ver: v => `Версия ${v}`,
+    sSound: 'Звуки', sMusic: 'Музыка', sLang: 'Язык', on: 'Вкл', off: 'Выкл', sReset: 'Сбросить прогресс', sResetSure: 'Точно? Нажми ещё раз', sClose: 'Готово', ver: v => `Версия ${v}`, credit: 'Бабочки и стрекозы: Spoon, spooniest.itch.io',
     giftK: n => `Подарок дня · ${n}-й день`, giftT: 'Подарок королевы', giftText: n => `Пока тебя не было, пчёлы собрали ${n} мёда. Заходи каждый день!`, giftTake: 'Забрать',
     aria: 'Пчелиное королевство. Проводи от своего улья к цели, чтобы отправить пчёл.'},
   kk: {title: 'Ара патшалығы', sub: 'Патшалықты жас патшайым Милаға қайтар', play: 'Ойнау', hive: 'Ұя', settings: 'Баптаулар', mapT: 'Патшалық картасы',
@@ -210,7 +212,7 @@ const STR = {
     chBoss: ['Сарылар патшайымының ұясы. Барлық араны жинап, шалғынды азат ет!', 'Орман жүрегі: сарылардың басты ұясы. Оны ал, сонда орман қайта біздікі.', 'Мүйізқұрттар шыңы. Патшалық үшін соңғы шайқас!'],
     chFlavor: ['Гүлдерді басып алып, сарыларды аланнан қу.', 'Қуыстарды алып, сарыларды тоғайдан қу.', 'Мүйізқұрттар мен сарыларға асуды берме.'],
     done: 'Патшалық азат!', doneText: 'Шалғын, орман мен таулар қайта гүлдеді. Мила нағыз патшайым болды. Барлық жұлдызды жинау үшін деңгейлерді қайта ойна.',
-    sSound: 'Дыбыс', sMusic: 'Музыка', sLang: 'Тіл', on: 'Қосу', off: 'Өшіру', sReset: 'Прогресті өшіру', sResetSure: 'Сенімдісің бе? Тағы бас', sClose: 'Дайын', ver: v => `Нұсқа ${v}`,
+    sSound: 'Дыбыс', sMusic: 'Музыка', sLang: 'Тіл', on: 'Қосу', off: 'Өшіру', sReset: 'Прогресті өшіру', sResetSure: 'Сенімдісің бе? Тағы бас', sClose: 'Дайын', ver: v => `Нұсқа ${v}`, credit: 'Көбелектер мен инеліктер: Spoon, spooniest.itch.io',
     giftK: n => `Күн сыйлығы · ${n}-күн`, giftT: 'Патшайым сыйлығы', giftText: n => `Сен жоқта аралар ${n} бал жинады. Күн сайын кел!`, giftTake: 'Алу',
     aria: 'Ара патшалығы. Араларды жіберу үшін ұяңнан нысанаға қарай жүргіз.'},
   en: {title: 'Bee Kingdom', sub: 'Win the kingdom back for young Queen Mila', play: 'Play', hive: 'Hive', settings: 'Settings', mapT: 'Kingdom map',
@@ -228,7 +230,7 @@ const STR = {
     chBoss: ["The wasp queen's nest. Gather every bee and free the meadow!", 'The heart of the forest: the great wasp nest. Take it and the forest is ours again.', 'Hornet Peak. The final battle for the kingdom!'],
     chFlavor: ['Take the flowers and drive the wasps off the glade.', 'Take the hollows and drive the wasps out of the thicket.', "Don't let hornets and wasps take the pass."],
     done: 'The kingdom is free!', doneText: 'The meadow, the forest and the mountains bloom again. Mila is a true queen now. Replay levels to collect every star.',
-    sSound: 'Sound', sMusic: 'Music', sLang: 'Language', on: 'On', off: 'Off', sReset: 'Reset progress', sResetSure: 'Sure? Tap again', sClose: 'Done', ver: v => `Version ${v}`,
+    sSound: 'Sound', sMusic: 'Music', sLang: 'Language', on: 'On', off: 'Off', sReset: 'Reset progress', sResetSure: 'Sure? Tap again', sClose: 'Done', ver: v => `Version ${v}`, credit: 'Butterflies and dragonflies: Spoon, spooniest.itch.io',
     giftK: n => `Daily gift · day ${n}`, giftT: "The queen's gift", giftText: n => `While you were away, the bees gathered ${n} honey. Come back every day!`, giftTake: 'Take it',
     aria: 'Bee Kingdom. Drag from your hive to a target to send bees.'}
 };
@@ -440,6 +442,85 @@ const flapF = (k = 0) => (Math.sin(t * 34 + k) > 0 ? 1 : 0);
 const insectOf = o => (o === 3 ? 'hornet' : o === 2 ? 'wasp' : 'bee');
 const decoName = (kind, i) => (kind === 'deco' ? 'deco' + (i % 3) : kind);
 
+/* ---------- butterflies and dragonflies ----------
+   Sprites: "Bees and Butterflies" by Spoon, https://spooniest.itch.io/bees-and-butterflies
+   (free for commercial use, not for resale or NFTs). Rows: blue dragonfly, green dragonfly, pink butterfly, teal butterfly; 4 frames of 16x16, facing up. */
+const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+const BUG_IMG = new Image(); BUG_IMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEEklEQVR42u1ZS0hUURj+zsVFD+xhZY2VLWoyRMRsUbiwyAmNmkURZCGVQUZRMBMWFNjCqKDEESaKCnoMQQk9FlOkZFEupBZZSEVpLYp0IkqjqFxEp0Wc4dzrmfuaO/canQ+GO55zvv9x/3/mzv8JSGQGDaEwLSkqpg2hMPWC7wnar1+i7dcvUQAoKSqm08JNtKSomGr3zEDLzxSUTFSAJTo8LUf1t1UwfiY7iOhVoH/FJsy8E8PTZz3EavIAUD1uDK78GE7uVa6tIWa5if6PCPvzEel7B9/MXFM2GL9ybQ3Rxs/vmeoAuxXInTHV0jrDk642VaVY0nzyonPpdiBxsgLa4MrvD6BzWZ7qzMKyKmKGm4qvZ8NOB2bxAXz88MlUBUQB8AksLKsiJUXFNLp9C2rrWvD0WQ9h+6n42jUt30oH8nkYdaCiPcS/fnV/HbFmBJZIMFCBltMXEAxUGFZNBC3fDNhNFsVv9uOjqsCFaHPGH0NO4UlXG2UvUfzafcMvQTsVGA1wqgMlJCQkJCSknuCtnsCSsKsn8HxX9QCn9ITXE6+lpScwvmk9QDtPBwMViHfc1Z2n9SrA8+3oCd30OErJXtt6QiLvInwDm3WnWcXrCnitJxCvK6AX3LH2OuyrPGNbTxDxtTay0p2n9fSEBE1PTwhtD6G2bp9tPYHnm/oS1M7TPT1DluZprXbA80e9nmB3nv7X9QRlNCk6EhISEhIS7sJxqbhrzankc7/sxg5itJ4JWIlB0TPCE1Kt6SFW/vf/+7HyJmo1gXR9m41BMXs3zTrvXf4z+b55MIbCAj+aB2PCfad924lhRCu+3H+eAsDDvCHMvzcWrz9/R/NgDHtyNmHelPHoXf4TSwYmAwAWHK0VtjKzMfhyGCeUDuz6HUDOgjG6HKd8W42BiEg8quMRFBb48eJVH64EwyMc8cZE/Mbemzg4f7UuzwnfdmNQjAye9O9QXVOdfx69LExg7ux8VMcjMAo0Hd9GN1EvBsN2FN1Bo9Zn+w2hMI133EUwUIFDLREiOuOUb6djUI21ZtTVTMAN34ZPASZsejHWeulbQkJCQkLif9UDso+cS/7w+HZgKzFadxJu+84yOjB952Hq62xFonw9fthIRJSE2QTc8C38JRjN/pJ87+tsRWGBH77OVuG+2WD4CurBbd8pKzG57SoFgF/dXxF8fAvxRauQVToBADBUtc6QF+l7h93fJmHc+wSSVZzlQzT7C8L+fF07bvomqYzwWHn2Mm5v2zDCoTYYEXdOfWNypn/bdFDXhhe+VR+BxQ9uC43MnZ2POfWNMLpZouq82RhSXa0k74Zv1Q14tHQl4Q8MVa0j/ETG1vScas+w1mVX0RmtLbd9//MzfTq+lUwHIfUECQkJCYnRiz/o49k6WJBMwgAAAABJRU5ErkJggg==';
+const BUG_ROW = {df0: 0, df1: 1, bf0: 2, bf1: 3}, BUG_TINT = {df0: '#2aa7c9', df1: '#7cc243', bf0: '#e889b5', bf1: '#2cc4b6'};
+const BUG_SETS = {play: [['bf0', 'bf1', 'df0'], ['bf1', 'df1', 'df1'], ['bf0', 'df0']], map: [['bf0', 'bf1'], ['df1', 'bf1'], ['df0', 'bf0']], title: [['bf0', 'bf1']]};
+const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+let bugs = [], bugScene = '';
+function bugArea(b) {
+  if (bugScene === 'map') return {x0: 30, x1: W - 30, y0: (b.c === 2 ? 0 : chapterTop(b.c + 1)) + 30, y1: chapterTop(b.c) - 30};
+  if (bugScene === 'title') return {x0: 30, x1: W - 30, y0: H * .5, y1: H - 24};
+  return {x0: 30, x1: W - 30, y0: 140, y1: H - 110};
+}
+function bugTarget(b) {
+  const A = bugArea(b), fly = b.kind[0] === 'b';
+  const pets = fly && bugScene.startsWith('play') && Math.random() < .45 ? nodes.filter(n => n.type === 'f' || n.type === 'F') : [];
+  if (pets.length) { const n = pets[Math.floor(Math.random() * pets.length)], a = -Math.PI * (.25 + Math.random() * .5); b.tx = n.x + Math.cos(a) * radius(n) * 1.15; b.ty = n.y + Math.sin(a) * radius(n) * 1.05 - 3 * S; }
+  else for (let k = 0; k < 10; k++) {   // somewhere in the open, clear of hives and flower labels
+    b.tx = A.x0 + Math.random() * Math.max(1, A.x1 - A.x0); b.ty = A.y0 + Math.random() * Math.max(1, A.y1 - A.y0);
+    if (!bugScene.startsWith('play') || !nodes.some(n => Math.hypot(n.x - b.tx, n.y - b.ty) < radius(n) + 22 * S)) break;
+  }
+  b.st = fly ? 'fly' : 'dart'; b.tm = 9;
+}
+function spawnBugs(scene) {
+  bugScene = scene; bugs = []; if (!scene) return;
+  const sets = scene === 'map' ? BUG_SETS.map : scene === 'title' ? BUG_SETS.title : [BUG_SETS.play[lvl().ch]];
+  sets.forEach((set, c) => set.forEach(kind => { const b = {kind, c, x: 0, y: 0, ang: Math.random() * TAU, dir: 0, ph: Math.random() * 4, flee: 0}; bugTarget(b); b.x = b.tx; b.y = b.ty; bugTarget(b); bugs.push(b); }));
+}
+function scareBug(b, fx0, fy0) {
+  const d = Math.hypot(b.x - fx0, b.y - fy0) || 1, A = bugArea(b), far = 170 * S;
+  b.tx = clamp(b.x + (b.x - fx0) / d * far + (Math.random() - .5) * 60 * S, A.x0, A.x1); b.ty = clamp(b.y + (b.y - fy0) / d * far + (Math.random() - .5) * 60 * S, A.y0, A.y1);
+  b.st = b.kind[0] === 'b' ? 'fly' : 'dart'; b.flee = 1.4; b.tm = 6;
+}
+function scareAt(x, y, oy) {   // a tap near a butterfly sends it fluttering off
+  const b = bugs.find(b => Math.hypot(b.x - x, b.y - (y + oy)) < 34 * S); if (!b) return false;
+  scareBug(b, x, y + oy); tone(SC[4], .05, .18); tone(SC[5], .04, .16, 'sine', .06);
+  for (let k = 0; k < 6; k++) fx.push({x, y, a: Math.random() * TAU, v: (30 + Math.random() * 50) * S, life: .8, c: BUG_TINT[b.kind]});
+  return true;
+}
+function updateBugs(dt) {
+  const want = RM ? '' : (mode === 'play' || mode === 'end') ? 'play' + cur : mode === 'map' ? 'map' : mode === 'title' ? 'title' : bugScene;
+  if (want !== bugScene) spawnBugs(want);
+  for (const b of bugs) {
+    const fly = b.kind[0] === 'b'; b.flee = Math.max(0, b.flee - dt); b.tm -= dt;
+    b.ph += dt * (b.st === 'rest' ? 2.2 : fly ? 10 : 28);
+    if (bugScene.startsWith('play') && !b.flee) for (const s of swarms) {
+      const a = s.from, e = s.to, p = s.p, q = 1 - p, hx = q * q * a.x + 2 * q * p * (a.x + e.x) / 2 + p * p * e.x, hy = q * q * a.y + 2 * q * p * ((a.y + e.y) / 2 - 30 * S) + p * p * e.y;
+      if (Math.hypot(b.x - hx, b.y - hy) < 60 * S) { scareBug(b, hx, hy); break; }
+    }
+    if (b.st === 'rest' || b.st === 'hover') {
+      if (b.st === 'hover') { b.x += Math.sin(t * 6 + b.ph * .2) * 9 * S * dt; b.y += Math.cos(t * 4.6 + b.ph * .2) * 9 * S * dt; }
+      if (b.tm <= 0) bugTarget(b);
+    } else {
+      const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
+      if (d < 5 * S || b.tm <= 0) { if (b.tm <= 0 && fly) { bugTarget(b); continue; } b.st = fly ? 'rest' : 'hover'; b.tm = fly ? 1.5 + Math.random() * 3 : .6 + Math.random() * 1.6; if (b.flee) b.tm = .2; }
+      else if (fly) {
+        b.ang += angDiff(Math.atan2(dy, dx), b.ang) * Math.min(1, dt * 2.4) + Math.sin(t * 3.1 + b.ph * .1) * 1.6 * dt;
+        const v = (b.flee ? 150 : 36) * S * dt; b.x += Math.cos(b.ang) * v; b.y += Math.sin(b.ang) * v;
+      } else {
+        b.ang = Math.atan2(dy, dx); const v = Math.min((b.flee ? 380 : 270) * S * dt, d * Math.min(1, dt * 6) + 1); b.x += dx / d * v; b.y += dy / d * v;
+      }
+      const want4 = ((Math.round((b.ang + Math.PI / 2) / (Math.PI / 2)) % 4) + 4) % 4;
+      if (want4 !== b.dir && Math.abs(angDiff(b.ang, b.dir * Math.PI / 2 - Math.PI / 2)) > .95) b.dir = want4;
+    }
+  }
+}
+function drawBugs(oy = 0) {
+  if (!bugs.length || !BUG_IMG.complete || !BUG_IMG.naturalWidth) return;
+  const k = PX();
+  for (const b of bugs) {
+    const x = Math.round(b.x), y = Math.round(b.y - oy); if (y < -40 || y > H + 40) continue;
+    const air = b.st === 'rest' ? 3 : b.kind[0] === 'b' ? 10 : 13, f = b.st === 'rest' ? Math.floor(b.ph) % 2 : Math.floor(b.ph) % 4;
+    ctx.fillStyle = 'rgba(30,40,10,.16)'; ctx.beginPath(); ctx.ellipse(x + 3 * S, y + air * S, 5 * S, 2 * S, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); ctx.rotate(b.dir * Math.PI / 2);
+    ctx.drawImage(BUG_IMG, f * 16, BUG_ROW[b.kind] * 16, 16, 16, -8 * k, -6 * k, 16 * k, 16 * k); ctx.restore();
+  }
+}
+
 /* ---------- screens ---------- */
 const OVERLAYS = ['titleScreen', 'intro', 'pause', 'end', 'hive', 'settings', 'gift'];
 function show(id) { OVERLAYS.forEach(o => $(o).hidden = o !== id); }
@@ -502,7 +583,7 @@ function fillSettings() {
   for (const [id, on] of [['sSoundOn', true], ['sSoundOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.sound === on); }
   for (const [id, on] of [['sMusicOn', true], ['sMusicOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.music === on); }
   document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L));
-  $('sReset').textContent = resetArmed ? tr('sResetSure') : tr('sReset'); $('sClose').textContent = tr('sClose'); $('ver').textContent = tr('ver', VERSION);
+  $('sReset').textContent = resetArmed ? tr('sResetSure') : tr('sReset'); $('sClose').textContent = tr('sClose'); $('ver').textContent = tr('ver', VERSION); $('credit').textContent = tr('credit');
 }
 $('sSoundOn').addEventListener('click', () => { save.sound = true; persist(); initAudio(); applyAudio(); fillSettings(); tone(SC[3], .1, .3); });
 $('sSoundOff').addEventListener('click', () => { save.sound = false; persist(); applyAudio(); fillSettings(); });
@@ -643,6 +724,7 @@ cv.addEventListener('pointerdown', e => {
   if (mode === 'play' && !paused) {
     const n = nodeAt(e.clientX, e.clientY);
     if (n && n.owner === 1) { drag = {from: [n], x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); }
+    else if (!n) scareAt(e.clientX, e.clientY, 0);
   } else if (mode === 'map' && !overlayOpen()) {
     mapDrag = {y: e.clientY, x: e.clientX, start: MAP.y, moved: 0, t: performance.now()}; MAP.vel = 0; cv.setPointerCapture(e.pointerId);
   }
@@ -681,6 +763,7 @@ function mapTap(x, y) {
   for (let i = 0; i < N; i++) { const p = mapPos(i); if (Math.hypot(p.x - x, p.y - wy) < 34 * S + 10) {
     if (i + 1 <= save.unlocked) { tone(SC[2], .1, .25); openIntro(i + 1); } else { setHint('', 3, tr('locked', save.unlocked)); tone(220, .08, .2, 'triangle'); }
     return; } }
+  scareAt(x, y, MAP.y);
 }
 function starPath(x, y, r) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); }
 function drawMap() {
@@ -692,6 +775,7 @@ function drawMap() {
   for (const d of mapDeco) { const sy = d.y - y0; if (sy < -30 || sy > H + 30) continue; spr(d.kind, d.x, sy, d.kind.startsWith('deco') ? PXs() + 1 : PX()); }
   ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,248,232,.85)'; ctx.lineWidth = 9 * S; ctx.setLineDash([1, 18 * S]);
   ctx.beginPath(); for (let i = 0; i < N; i++) { const p = mapPos(i); if (i === 0) ctx.moveTo(p.x, p.y - y0); else { const q = mapPos(i - 1); ctx.bezierCurveTo(q.x, (q.y + p.y) / 2 - y0, p.x, (q.y + p.y) / 2 - y0, p.x, p.y - y0); } } ctx.stroke(); ctx.restore();
+  drawBugs(y0);
   for (let c = 0; c < 3; c++) {
     const p = mapPos(c * 6), by = p.y + mapSp() * .52 - y0; if (by < -40 || by > H + 40) continue;
     const open = save.unlocked > c * 6, label = `${tr('chK', c + 1)} · ${tr('ch')[c]}`; ctx.font = `800 ${Math.round(13 * S + 3)}px Nunito, sans-serif`; const w = ctx.measureText(label).width + 30;
@@ -720,6 +804,7 @@ function update(dt) {
   t += dt;
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt * 1.6; f.x += Math.cos(f.a) * f.v * dt; f.y += Math.sin(f.a) * f.v * dt; if (f.life <= 0) fx.splice(i, 1); }
   musicTick(dt);
+  if (!paused) updateBugs(dt);
   if (mode === 'map' && !mapDrag && Math.abs(MAP.vel) > 5) { MAP.y = clamp(MAP.y + MAP.vel * dt, 0, mapMax()); MAP.vel *= Math.pow(.04, dt); }
   if (mode !== 'play' || paused) return;
   for (const n of nodes) n.pulse = Math.max(0, n.pulse - dt * 2);
@@ -781,6 +866,7 @@ function drawField() {
   }
   if (danceT > 0) for (const n of nodes) if (n.owner === 1) { ctx.strokeStyle = `rgba(255,226,122,${.4 + .3 * Math.sin(t * 10)})`; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 14 * S, 0, TAU); ctx.stroke(); }
   for (const n of nodes) drawNode(n);
+  drawBugs();
   for (const s of swarms) drawSwarm(s);
   if (cur === 1 && !sentOnce && mode === 'play') {   // tutorial hand
     const from = nodes.find(n => n.owner === 1), to = from && nodes.filter(n => n.owner === 0).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
@@ -812,6 +898,7 @@ function drawTitle() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d6eeaa'); g.addColorStop(1, '#86bb52'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const rnd = mulberry(3);
   for (let i = 0; i < 60; i++) { const x = rnd() * W, y = H * .35 + rnd() * H * .65; spr(i % 5 ? 'deco' + (i % 3) : 'flower1', x, y, PXs() + 1); }
+  drawBugs();
   spr('skep1', W * .16, H * .84, PX() + 1); spr('skep1', W * .84, H * .88, PX());
   for (let k = 0; k < 9; k++) { const a = t * (.5 + k * .06) + k * 2.2; spr((k === 0 ? 'queen' : 'bee') + flapF(k), W / 2 + Math.cos(a) * W * (.25 + (k % 3) * .08), H * .7 + Math.sin(a * 1.4) * H * .1, k === 0 ? PX() + 1 : PXs() + 1, -Math.sin(a) < 0); }
 }
@@ -842,7 +929,7 @@ resize(); buildSprites(); applyLang(); goTitle();
 requestAnimationFrame(frame);
 window.__bees = {
   get state() { return {mode, cur, paused, elapsed, danceT, danceCd, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
-  send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y,
+  send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y, bugs: () => bugs.map(b => ({kind: b.kind, st: b.st, x: b.x, y: b.y, dir: b.dir})), scare: (x, y) => scareAt(x, y, mode === 'map' ? MAP.y : 0),
   sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const row = (list, y, k) => list.forEach((n, i) => spr(n, W * (i + 1) / (list.length + 1), y, k));
     row(['skep1', 'skep0', 'nest2', 'nest3', 'fort1', 'fort0', 'big1', 'flower3'], H * .3, 4); row(['bee1', 'wasp1', 'hornet1', 'queen1', 'scout1', 'nurse1', 'guard1', 'dancer1'], H * .72, 4); }
 };
