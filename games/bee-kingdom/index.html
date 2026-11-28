@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пчелиное королевство</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: the meadow fills the screen (rotated to portrait on phones); title and level top-left, sound/language top-right,
+   story and hive (upgrade) cards in the middle. Single sunny world by design. */
+:root{
+  --grass:#9ccc65; --ink:#2f2a1e; --muted:#6f6650; --honey:#f6b73c; --paper:#fff8e8; --edge:rgba(47,42,30,.14);
+  --bee:#f6b73c; --wasp:#c2453a; --neutral:#d9d2bf;
+  --display:"Philosopher",Georgia,serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--grass);color:var(--ink);font-family:var(--body);overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:2}
+.brand{min-width:0}
+.home{display:inline-block;margin:0 0 2px;font:700 .78rem var(--body);color:inherit;opacity:.7;text-decoration:none;pointer-events:auto}
+.home:hover,.home:focus-visible{opacity:1;text-decoration:underline}
+.brand h1{font-family:var(--display);font-weight:700;font-size:1.4rem;line-height:1.1;margin:0}
+.brand p{margin:.25rem 0 0;color:var(--muted);font:700 .9rem var(--body);font-variant-numeric:tabular-nums}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.pill{font:700 .85rem var(--body);color:var(--ink);background:rgba(255,248,232,.85);border:1px solid var(--edge);border-radius:999px;padding:.5rem .9rem;cursor:pointer}
+.pill[aria-pressed="false"]{opacity:.6}
+.pill:focus-visible,.btn:focus-visible,.up button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);width:fit-content;max-width:min(calc(100vw - 32px),460px);
+  text-align:center;font:700 1rem/1.35 var(--body);background:rgba(255,248,232,.92);border:1px solid var(--edge);border-radius:14px;padding:8px 14px;pointer-events:none;transition:opacity 1s;z-index:2}
+.hint.gone{opacity:0}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px 16px;background:rgba(47,42,30,.35);z-index:5;overflow-y:auto}
+.card{max-width:440px;width:100%;background:var(--paper);border-radius:20px;padding:24px 22px 20px;box-shadow:0 20px 60px rgba(47,42,30,.35)}
+.card .k{font:800 .74rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.card h2{font-family:var(--display);margin:.3rem 0 .6rem;font-size:1.6rem;line-height:1.15}
+.card p{margin:0 0 .9rem;font-size:1.04rem;line-height:1.5}
+.card .stars{font-size:1.9rem;letter-spacing:.2em;color:#e0a020;margin:.1rem 0 .5rem}
+.card .stars .off{color:#e6dcc0}
+.honey{font:800 1rem var(--body);color:#a86d00;margin:0 0 .8rem;font-variant-numeric:tabular-nums}
+.ups{display:grid;gap:8px;margin:0 0 1rem}
+.up{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f6ecd0;border-radius:12px;padding:9px 10px 9px 12px}
+.up .n{font:800 .98rem var(--body)} .up .d{font:600 .82rem var(--body);color:var(--muted)}
+.up .lv{font:800 .78rem var(--body);color:#a86d00;letter-spacing:.06em}
+.up button{font:800 .85rem var(--body);border:0;border-radius:999px;padding:.5rem .9rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}
+.up button:disabled{background:#e0d6bb;color:#8a8066;cursor:default}
+.btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:var(--ink);color:var(--paper);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid #e0d6bb}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ver{margin:12px 0 0!important;font:700 .75rem var(--body)!important;color:#b8ad8f;text-align:right}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Пчелиное королевство"></canvas>
+<div class="hud">
+  <div class="brand"><a class="home" href="../../?from=bees">← Tikho</a><h1 id="title">Пчелиное королевство</h1><p id="count"></p></div>
+  <div class="controls">
+    <button class="pill" id="snd" type="button" aria-pressed="true">Звуки</button>
+    <button class="pill" id="lang" type="button">ҚАЗ</button>
+  </div>
+</div>
+<div class="hint gone" id="hint"></div>
+
+<div class="overlay" id="story">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+    <div class="k" id="storyK"></div>
+    <h2 id="storyTitle"></h2>
+    <p id="storyText"></p>
+    <div class="btns"><button class="btn" id="go" type="button"></button><button class="btn ghost" id="toHive" type="button" hidden></button></div>
+    <p class="ver" id="ver"></p>
+  </div>
+</div>
+<div class="overlay" id="end" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="k" id="endK"></div>
+    <h2 id="endTitle"></h2>
+    <div class="stars" id="stars"></div>
+    <p class="honey" id="endHoney"></p>
+    <div class="btns"><button class="btn" id="endNext" type="button"></button><button class="btn ghost" id="endRetry" type="button"></button></div>
+  </div>
+</div>
+<div class="overlay" id="hive" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="hiveTitle">
+    <div class="k" id="hiveK"></div>
+    <h2 id="hiveTitle"></h2>
+    <p class="honey" id="hiveHoney"></p>
+    <div class="ups" id="ups"></div>
+    <div class="btns"><button class="btn" id="hiveGo" type="button"></button></div>
+  </div>
+</div>
+
+<script>
+try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
+(() => {
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
+const VERSION = '0.2';
+
+/* ---------- levels: [type, x, y, owner, units]  type h=hive f=flower; owner 0 neutral, 1 bees, 2 wasps ---------- */
+const LEVELS = [
+  {ai: 5.0, wasp: .5, nodes: [['h', .14, .5, 1, 20], ['f', .38, .28, 0, 4], ['f', .38, .72, 0, 4], ['f', .6, .5, 0, 8], ['h', .86, .5, 2, 8]]},
+  {ai: 4.2, wasp: .6, nodes: [['h', .12, .5, 1, 20], ['f', .32, .2, 0, 6], ['f', .32, .8, 0, 6], ['f', .5, .5, 0, 12], ['f', .68, .2, 0, 6], ['f', .68, .8, 0, 6], ['h', .88, .3, 2, 12], ['h', .88, .7, 2, 12]]},
+  {ai: 3.6, wasp: .7, nodes: [['h', .12, .2, 1, 20], ['h', .12, .8, 1, 14], ['f', .32, .5, 0, 10], ['f', .5, .2, 0, 8], ['f', .5, .8, 0, 8], ['f', .5, .5, 0, 16], ['f', .7, .5, 0, 10], ['h', .88, .2, 2, 14], ['h', .88, .8, 2, 14]]},
+  {ai: 3.5, wasp: .7, nodes: [['h', .1, .5, 1, 24], ['f', .28, .25, 0, 8], ['f', .28, .75, 0, 8], ['f', .45, .5, 0, 14], ['h', .62, .2, 2, 12], ['f', .62, .8, 0, 10], ['f', .78, .45, 0, 12], ['h', .9, .2, 2, 16], ['h', .9, .8, 2, 16]]},
+  {ai: 3.1, wasp: .76, nodes: [['h', .1, .3, 1, 22], ['h', .1, .7, 1, 22], ['f', .27, .5, 0, 10], ['f', .4, .15, 0, 8], ['f', .4, .85, 0, 8], ['f', .52, .5, 0, 20], ['h', .66, .25, 2, 14], ['h', .66, .75, 2, 14], ['f', .78, .5, 0, 12], ['h', .9, .5, 2, 26]]}
+];
+const UPGRADES = [{id: 'speed', max: 5}, {id: 'growth', max: 5}, {id: 'start', max: 5}];
+
+/* ---------- text ---------- */
+const STR = {
+  ru: {title: 'Пчелиное королевство', level: n => `Уровень ${n}`, snd: 'Звуки', go: 'В бой!', toHive: 'Улей', next: 'Дальше', retry: 'Ещё раз', hive: 'Улей королевы', hiveGo: n => `Уровень ${n}`,
+    honey: n => `Мёд: ${n}`, got: n => `Собрано мёда: +${n}`, win: 'Луг наш!', lose: 'Осы победили', loseText: 'Не страшно: улучши рой в улье и попробуй снова.', ver: v => `Версия ${v}`,
+    up_speed: 'Быстрые крылья', d_speed: 'Пчёлы летают быстрее', up_growth: 'Сладкие соты', d_growth: 'Ульи растят пчёл быстрее', up_start: 'Верные стражи', d_start: 'Больше пчёл в начале уровня',
+    buy: c => `${c} мёда`, max: 'Максимум', lv: (a, b) => `Ур. ${a}/${b}`,
+    h1: 'Проведи пальцем от своего улья к цветку: туда полетит половина пчёл', h2: 'Цветы дают мёд и новых пчёл. Захвати их, пока не успели осы', h3: 'Отправь пчёл в улей ос, когда у тебя их больше',
+    k: n => `Глава ${n}`, done: 'Луг свободен!', doneText: 'Осы улетели, цветы снова цветут. Продолжение скоро: новые земли и хитрые шершни.',
+    story: [
+      ['Юная королева', 'Осы захватили Солнечный луг. Королева Мила собирает свой первый рой. Отправь пчёл к цветам и прогони ос!'],
+      ['Два гнезда', 'За ручьём осы построили два гнезда. Захвати цветы в центре: они кормят рой быстрее всего.'],
+      ['Сёстры-ульи', 'К Миле присоединился второй улей. Помогайте друг другу и держите центр луга.'],
+      ['Старая липа', 'Осы засели у старой липы. Их много, но они медлительны. Ударь туда, где их меньше.'],
+      ['Королева ос', 'Главное гнездо королевы ос. Собери всех пчёл и освободи луг!']
+    ],
+    aria: 'Пчелиное королевство. Проводи от своего улья к цели, чтобы отправить пчёл.'},
+  kk: {title: 'Ара патшалығы', level: n => `${n}-деңгей`, snd: 'Дыбыс', go: 'Алға!', toHive: 'Ұя', next: 'Әрі қарай', retry: 'Қайта', hive: 'Патшайым ұясы', hiveGo: n => `${n}-деңгей`,
+    honey: n => `Бал: ${n}`, got: n => `Жиналған бал: +${n}`, win: 'Шалғын біздікі!', lose: 'Аралар жеңді', loseText: 'Ештеңе етпейді: ұяда үйірді жақсартып, қайта байқап көр.', ver: v => `Нұсқа ${v}`,
+    up_speed: 'Жылдам қанаттар', d_speed: 'Аралар жылдамырақ ұшады', up_growth: 'Тәтті ұялар', d_growth: 'Ұялар араларды жылдамырақ өсіреді', up_start: 'Адал күзетшілер', d_start: 'Деңгей басында көбірек ара',
+    buy: c => `${c} бал`, max: 'Ең жоғары', lv: (a, b) => `${a}/${b} деңгей`,
+    h1: 'Ұяңнан гүлге қарай саусақпен жүргіз: араларыңның жартысы ұшады', h2: 'Гүлдер бал мен жаңа аралар береді. Сарылар үлгергенше басып ал', h3: 'Араларың көп болғанда, сарылар ұясына жібер',
+    k: n => `${n}-тарау`, done: 'Шалғын бос!', doneText: 'Сарылар ұшып кетті, гүлдер қайта гүлдеді. Жалғасы жақында: жаңа жерлер мен айлакер мүйізқұрттар.',
+    story: [
+      ['Жас патшайым', 'Сарылар Күн шалғынын басып алды. Патшайым Мила алғашқы үйірін жинап жатыр. Араларды гүлдерге жіберіп, сарыларды қуып шық!'],
+      ['Екі ұя', 'Бұлақтың арғы жағында сарылар екі ұя салды. Ортадағы гүлдерді басып ал: олар үйірді ең жылдам асырайды.'],
+      ['Апалы-сіңлілі ұялар', 'Милаға екінші ұя қосылды. Бір-біріңе көмектесіп, шалғынның ортасын ұстаңдар.'],
+      ['Кәрі жөке', 'Сарылар кәрі жөкенің жанына жайғасты. Олар көп, бірақ баяу. Аз жерге соқ.'],
+      ['Сарылар патшайымы', 'Сарылар патшайымының бас ұясы. Барлық араны жинап, шалғынды азат ет!']
+    ],
+    aria: 'Ара патшалығы. Араларды жіберу үшін ұяңнан нысанаға қарай жүргіз.'},
+  en: {title: 'Bee Kingdom', level: n => `Level ${n}`, snd: 'Sound', go: 'Fly!', toHive: 'Hive', next: 'Next', retry: 'Try again', hive: "The queen's hive", hiveGo: n => `Level ${n}`,
+    honey: n => `Honey: ${n}`, got: n => `Honey gathered: +${n}`, win: 'The meadow is ours!', lose: 'The wasps won', loseText: 'No worries: upgrade your swarm in the hive and try again.', ver: v => `Version ${v}`,
+    up_speed: 'Swift wings', d_speed: 'Bees fly faster', up_growth: 'Sweet combs', d_growth: 'Hives raise bees faster', up_start: 'Loyal guards', d_start: 'More bees at the start of a level',
+    buy: c => `${c} honey`, max: 'Max', lv: (a, b) => `Lv ${a}/${b}`,
+    h1: 'Drag from your hive to a flower: half of your bees fly there', h2: 'Flowers give honey and new bees. Take them before the wasps do', h3: 'Send bees to a wasp nest when you have more',
+    k: n => `Chapter ${n}`, done: 'The meadow is free!', doneText: 'The wasps are gone and the flowers bloom again. Coming soon: new lands and cunning hornets.',
+    story: [
+      ['The young queen', 'Wasps have taken the Sunny Meadow. Queen Mila gathers her first swarm. Send bees to the flowers and drive the wasps away!'],
+      ['Two nests', 'Across the stream the wasps built two nests. Take the flowers in the middle: they feed the swarm fastest.'],
+      ['Sister hives', 'A second hive joins Mila. Help each other and hold the middle of the meadow.'],
+      ['The old linden', 'The wasps are dug in by the old linden. There are many of them, but they are slow. Strike where they are few.'],
+      ['The wasp queen', 'The great nest of the wasp queen. Gather every bee and free the meadow!']
+    ],
+    aria: 'Bee Kingdom. Drag from your hive to a target to send bees.'}
+};
+const LANG_KEY = window.TIKHO_CG ? 'bees-lang-cg' : 'tikho-lang', NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
+const detect = () => { if (window.TIKHO_CG) return 'en'; const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
+let L = 'ru'; try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
+if (!STR[L]) L = 'ru';
+const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
+
+/* ---------- save ---------- */
+const SAVE_KEY = 'bee-kingdom-v1';
+let save = {level: 1, honey: 0, up: {speed: 0, growth: 0, start: 0}, stars: {}};
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.level) save = Object.assign(save, s, {up: Object.assign(save.up, s.up || {})}); } catch (e) {}
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+
+/* ---------- world ---------- */
+let W = 0, H = 0, S = 1, DPR = 1, t = 0, mode = 'story', cur = 1, elapsed = 0, aiTimer = 0, honeyRun = 0, honeyTick = 0;
+let nodes = [], swarms = [], fx = [];
+const tall = () => H > W * 1.1;
+function place(n) {   // level coordinates → screen; the field rotates on tall screens so it uses the whole phone
+  const top = 96, bottom = 30, side = 26, fw = W - side * 2, fh = H - top - bottom;
+  const [u, v] = tall() ? [n.ly, 1 - n.lx] : [n.lx, n.ly];
+  n.x = side + u * fw; n.y = top + v * fh;
+}
+const radius = n => (n.type === 'h' ? 34 : 26) * S;
+const speedMul = () => 1 + save.up.speed * .12, growthMul = () => 1 + save.up.growth * .15;
+function startLevel(n) {
+  cur = n; const lv = LEVELS[n - 1];
+  nodes = lv.nodes.map(([type, lx, ly, owner, units], i) => ({i, type, lx, ly, owner, units: units + (owner === 1 ? save.up.start * 3 : 0), acc: 0, pulse: 0, x: 0, y: 0}));
+  nodes.forEach(place); swarms = []; fx = []; elapsed = 0; aiTimer = lv.ai; honeyRun = 0; honeyTick = 0; mode = 'play';
+  ['story', 'end', 'hive'].forEach(id => $(id).hidden = true);
+  updateHud(); if (n === 1) setHint('h1', 7); else if (n === 2) setHint('h2', 6);
+}
+
+/* ---------- audio ---------- */
+let ac = null, sfx, soundOn = true;
+function initAudio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  ac = new A(); sfx = ac.createGain(); sfx.gain.value = soundOn ? .5 : 0; sfx.connect(ac.destination);
+}
+function tone(f, vol, len, type = 'sine', delay = 0) {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + len);
+  o.connect(g); g.connect(sfx); o.start(t0); o.stop(t0 + len + .05);
+}
+function buzz(n) {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 180 + Math.random() * 30; lfo.frequency.value = 24; lg.gain.value = 12; lfo.connect(lg); lg.connect(o.frequency);
+  f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2; const v = clamp(.05 + n / 400, .05, .14);
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + .05); g.gain.exponentialRampToValueAtTime(.0001, t0 + .7);
+  o.connect(f); f.connect(g); g.connect(sfx); o.start(t0); lfo.start(t0); o.stop(t0 + .75); lfo.stop(t0 + .75);
+}
+const SC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+
+/* ---------- ui ---------- */
+let hintTimer = 0, hintKey = '';
+function setHint(k, secs = 5) { hintKey = k; $('hint').textContent = tr(k); $('hint').classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').classList.add('gone'), secs * 1000); }
+function updateHud() { $('count').textContent = mode === 'play' ? `${tr('level', cur)} · 🍯 ${save.honey + honeyRun}` : `🍯 ${save.honey}`; }
+function showStory() {
+  mode = 'story'; const done = save.level > LEVELS.length; const i = Math.min(save.level, LEVELS.length) - 1;
+  $('storyK').textContent = tr('k', 1);
+  $('storyTitle').textContent = done ? tr('done') : STR[L].story[i][0];
+  $('storyText').textContent = done ? tr('doneText') : STR[L].story[i][1];
+  $('go').textContent = done ? tr('hiveGo', LEVELS.length) : tr('go');
+  $('toHive').hidden = save.level <= 1 && !save.honey; $('toHive').textContent = tr('toHive');
+  $('ver').textContent = tr('ver', VERSION); $('story').hidden = false; updateHud();
+}
+function showHive() {
+  mode = 'hive'; ['story', 'end'].forEach(id => $(id).hidden = true); $('hive').hidden = false; fillHive();
+}
+const cost = id => 15 * (save.up[id] + 1) + save.up[id] * save.up[id] * 5;
+function fillHive() {
+  $('hiveK').textContent = tr('k', 1); $('hiveTitle').textContent = tr('hive'); $('hiveHoney').textContent = tr('honey', save.honey);
+  $('ups').innerHTML = UPGRADES.map(u => { const lv = save.up[u.id], c = cost(u.id), maxed = lv >= u.max;
+    return `<div class="up"><div><div class="n">${tr('up_' + u.id)} <span class="lv">${tr('lv', lv, u.max)}</span></div><div class="d">${tr('d_' + u.id)}</div></div>` +
+      `<button type="button" data-u="${u.id}" ${maxed || save.honey < c ? 'disabled' : ''}>${maxed ? tr('max') : tr('buy', c)}</button></div>`; }).join('');
+  $('ups').querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', () => buy(b.dataset.u)));
+  $('hiveGo').textContent = tr('hiveGo', Math.min(save.level, LEVELS.length)); updateHud();
+}
+function buy(id) {
+  const u = UPGRADES.find(x => x.id === id), c = cost(id); if (save.up[id] >= u.max || save.honey < c) return;
+  save.honey -= c; save.up[id]++; persist(); initAudio(); tone(SC[2], .12, .5); tone(SC[4], .1, .6, 'sine', .08); fillHive();
+}
+function finish(won) {
+  mode = 'end'; initAudio();
+  const stars = won ? (elapsed < 70 ? 3 : elapsed < 130 ? 2 : 1) : 0;
+  const reward = won ? honeyRun + 10 + stars * 5 : Math.floor(honeyRun / 2);
+  save.honey += reward;
+  if (won) { save.stars[cur] = Math.max(save.stars[cur] || 0, stars); if (cur === save.level) save.level++; }
+  persist();
+  $('endK').textContent = tr('level', cur); $('endTitle').textContent = won ? tr('win') : tr('lose');
+  $('stars').innerHTML = won ? [1, 2, 3].map(k => `<span class="${k <= stars ? '' : 'off'}">★</span>`).join('') : `<span style="font-size:1rem;letter-spacing:0;color:var(--muted)">${tr('loseText')}</span>`;
+  $('endHoney').textContent = tr('got', reward);
+  $('endNext').textContent = won ? tr('next') : tr('toHive'); $('endRetry').textContent = tr('retry');
+  $('end').hidden = false; $('endNext').focus(); updateHud();
+  if (won) [0, 2, 4, 5].forEach((k, i) => tone(SC[k], .12, .7, 'triangle', i * .12)); else [3, 1, 0].forEach((k, i) => tone(SC[k] / 2, .1, .6, 'sine', i * .18));
+}
+function applyLang() {
+  document.documentElement.lang = L; document.title = tr('title'); cv.setAttribute('aria-label', tr('aria'));
+  $('title').textContent = tr('title'); $('snd').textContent = tr('snd'); $('lang').textContent = LABEL[NEXT[L]];
+  if (hintKey) $('hint').textContent = tr(hintKey);
+  if (mode === 'story') showStory(); if (mode === 'hive') fillHive(); updateHud();
+}
+$('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
+$('snd').addEventListener('click', () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (ac) sfx.gain.setTargetAtTime(soundOn ? .5 : 0, ac.currentTime, .05); });
+$('go').addEventListener('click', () => { initAudio(); startLevel(Math.min(save.level, LEVELS.length)); });
+$('toHive').addEventListener('click', () => { initAudio(); showHive(); });
+$('hiveGo').addEventListener('click', () => { initAudio(); startLevel(Math.min(save.level, LEVELS.length)); });
+$('endRetry').addEventListener('click', () => startLevel(cur));
+$('endNext').addEventListener('click', () => { if ($('endNext').textContent === tr('toHive')) showHive(); else if (save.level > LEVELS.length) showStory(); else showHive(); });
+document.querySelectorAll('.controls button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
+
+/* ---------- sending ---------- */
+function send(from, to, owner) {
+  if (from === to || from.owner !== owner) return false;
+  const n = Math.floor(from.units / 2); if (n < 1) return false;
+  from.units -= n; from.pulse = 1;
+  const d = Math.hypot(to.x - from.x, to.y - from.y);
+  swarms.push({from, to, owner, n, p: 0, dur: d / (95 * S * (owner === 1 ? speedMul() : 1)), seed: Math.random() * 100});
+  if (owner === 1) buzz(n);
+  return true;
+}
+function arrive(s) {
+  const to = s.to;
+  if (to.owner === s.owner) to.units += s.n;
+  else {
+    to.units -= s.n;
+    if (to.units < 0) {
+      const was = to.owner; to.owner = s.owner; to.units = -to.units; to.pulse = 1.4;
+      for (let k = 0; k < 14; k++) fx.push({x: to.x, y: to.y, a: Math.random() * TAU, v: (40 + Math.random() * 80) * S, life: 1, c: s.owner === 1 ? '#f6b73c' : '#c2453a'});
+      if (s.owner === 1) { tone(SC[3], .12, .5); tone(SC[5], .08, .6, 'sine', .07); if (cur === 1 && to.type === 'f' && !hintsShown.has('h3')) { hintsShown.add('h3'); setTimeout(() => setHint('h3', 6), 1500); } }
+      else if (was === 1) tone(SC[0] / 2, .1, .4, 'triangle');
+    } else to.pulse = .5;
+  }
+}
+const hintsShown = new Set();
+
+/* ---------- wasp brain: picks its fullest nest and the cheapest target it can beat ---------- */
+function aiStep() {
+  const mine = nodes.filter(n => n.owner === 2 && n.units > 6); if (!mine.length) return;
+  const from = mine.sort((a, b) => b.units - a.units)[0], force = Math.floor(from.units / 2);
+  const incoming = to => swarms.filter(s => s.to === to && s.owner === 2).reduce((a, s) => a + s.n, 0);
+  const targets = nodes.filter(n => n.owner !== 2).map(n => ({n, score: (n.units + 2 - incoming(n)) + Math.hypot(n.x - from.x, n.y - from.y) / (60 * S) - (n.type === 'h' ? 3 : 0)}))
+    .filter(o => o.n.units + 3 < force + incoming(o.n)).sort((a, b) => a.score - b.score);
+  if (targets.length) send(from, targets[0].n, 2);
+  else if (Math.random() < .3) { const weak = nodes.filter(n => n.owner === 2 && n !== from).sort((a, b) => a.units - b.units)[0]; if (weak) send(from, weak, 2); }
+}
+
+/* ---------- input: drag from your node to any node ---------- */
+let drag = null;
+const nodeAt = (x, y, slack = 18) => nodes.find(n => Math.hypot(n.x - x, n.y - y) < radius(n) + slack * S);
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return; initAudio();
+  const n = nodeAt(e.clientX, e.clientY);
+  if (n && n.owner === 1) { drag = {from: [n], x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; drag.x = e.clientX; drag.y = e.clientY;
+  const n = nodeAt(e.clientX, e.clientY, 6); if (n && n.owner === 1 && !drag.from.includes(n)) drag.from.push(n);   // sweep across hives to send from several
+});
+const release = e => {
+  if (!drag) return; const target = nodeAt(drag.x, drag.y);
+  if (target) { let any = false; for (const f of drag.from) if (f !== target) any = send(f, target, 1) || any; }
+  drag = null;
+};
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', () => { drag = null; });
+
+/* ---------- update ---------- */
+function update(dt) {
+  t += dt; for (const n of nodes) n.pulse = Math.max(0, n.pulse - dt * 2);
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt * 1.6; f.x += Math.cos(f.a) * f.v * dt; f.y += Math.sin(f.a) * f.v * dt; if (f.life <= 0) fx.splice(i, 1); }
+  if (mode !== 'play') return;
+  elapsed += dt;
+  for (const n of nodes) {
+    if (n.owner === 0) continue;
+    const rate = (n.type === 'h' ? 1 / 1.05 : 1 / 2.6) * (n.owner === 1 ? growthMul() : LEVELS[cur - 1].wasp), cap = n.type === 'h' ? 60 : 30;
+    if (n.units < cap) { n.acc += rate * dt; while (n.acc >= 1) { n.acc -= 1; n.units = Math.min(cap, n.units + 1); } }
+  }
+  honeyTick += dt; if (honeyTick >= 3) { honeyTick -= 3; honeyRun += nodes.filter(n => n.owner === 1 && n.type === 'f').length; updateHud(); }
+  for (let i = swarms.length - 1; i >= 0; i--) { const s = swarms[i]; s.p += dt / s.dur; if (s.p >= 1) { swarms.splice(i, 1); arrive(s); } }
+  aiTimer -= dt; if (aiTimer <= 0) { aiStep(); aiTimer = LEVELS[cur - 1].ai * (.8 + Math.random() * .4); }
+  const alive = o => nodes.some(n => n.owner === o) || swarms.some(s => s.owner === o);
+  if (!alive(2)) finish(true); else if (!alive(1)) finish(false);
+}
+
+/* ---------- drawing ---------- */
+const OWN = {0: ['#efe8d4', '#c9bfa3'], 1: ['#ffd36b', '#d8901a'], 2: ['#e9776a', '#9e2f26']};
+function drawBee(x, y, s, wasp, ang = 0, flap = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const body = wasp ? '#e8b52a' : '#ffc93c', stripe = '#2f2a1e', len = wasp ? 7.5 : 6.5, wid = wasp ? 3.6 : 4.4;
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.strokeStyle = 'rgba(80,90,110,.35)'; ctx.lineWidth = .6 * s;   // wings
+  const wy = (3.2 + flap * 1.6) * s; ctx.beginPath(); ctx.ellipse(-1 * s, -wy, 3.6 * s, 2.2 * s, -.4, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(-1 * s, wy, 3.6 * s, 2.2 * s, .4, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, len * s, wid * s, 0, 0, TAU); ctx.fill();
+  if (wasp) { ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(-len * .9 * s, 0, 2.6 * s, 2 * s, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = stripe; for (const k of wasp ? [-.35, .05, .45] : [-.3, .15]) ctx.fillRect((k * len - .9) * s, -wid * s, 1.8 * s, wid * 2 * s);
+  ctx.beginPath(); ctx.arc(len * .82 * s, 0, wid * .72 * s, 0, TAU); ctx.fill();   // head
+  ctx.fillStyle = wasp ? '#ff6b5a' : '#fff'; ctx.beginPath(); ctx.arc(len * .95 * s, -1.2 * s, .9 * s, 0, TAU); ctx.arc(len * .95 * s, 1.2 * s, .9 * s, 0, TAU); ctx.fill();
+  if (wasp) { ctx.fillStyle = stripe; ctx.beginPath(); ctx.moveTo(-len * 1.05 * s, 0); ctx.lineTo(-len * 1.45 * s, 0); ctx.lineWidth = 1 * s; ctx.strokeStyle = stripe; ctx.stroke(); }
+  ctx.restore();
+}
+function drawSkep(x, y, r, owner) {   // straw dome hive with an entrance
+  const [fill, edge] = OWN[owner];
+  ctx.fillStyle = '#7a5a2a'; ctx.fillRect(x - r * 1.05, y + r * .62, r * 2.1, r * .2);   // stand
+  ctx.beginPath(); ctx.moveTo(x - r, y + r * .62); ctx.bezierCurveTo(x - r * 1.05, y - r * .2, x - r * .6, y - r * 1.05, x, y - r * 1.05); ctx.bezierCurveTo(x + r * .6, y - r * 1.05, x + r * 1.05, y - r * .2, x + r, y + r * .62); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.5 * S; ctx.strokeStyle = edge; ctx.stroke();
+  ctx.save(); ctx.clip(); ctx.strokeStyle = edge; ctx.globalAlpha = .55; ctx.lineWidth = 2 * S;
+  for (let k = 0; k < 6; k++) { const yy = y - r * .85 + k * r * .29; ctx.beginPath(); ctx.moveTo(x - r * 1.1, yy); ctx.quadraticCurveTo(x, yy + r * .1, x + r * 1.1, yy); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = '#3a2a12'; ctx.beginPath(); ctx.ellipse(x, y + r * .48, r * .24, r * .16, 0, Math.PI, 0); ctx.fill();
+}
+function drawNest(x, y, r) {   // grey paper wasp nest
+  ctx.strokeStyle = '#6b6258'; ctx.lineWidth = 2.5 * S; ctx.beginPath(); ctx.moveTo(x, y - r * 1.1); ctx.lineTo(x, y - r * .8); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, r * .82, r * .95, 0, 0, TAU); const g = ctx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); g.addColorStop(0, '#d8d1c6'); g.addColorStop(1, '#9a9187'); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2.5 * S; ctx.strokeStyle = '#9e2f26'; ctx.stroke();
+  ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(158,47,38,.55)'; ctx.lineWidth = 2.2 * S;
+  for (let k = 0; k < 5; k++) { const yy = y - r * .7 + k * r * .35; ctx.beginPath(); ctx.moveTo(x - r, yy); ctx.quadraticCurveTo(x, yy + r * .14 * (k % 2 ? 1 : -1), x + r, yy); ctx.stroke(); }
+  ctx.restore(); ctx.fillStyle = '#2a2420'; ctx.beginPath(); ctx.ellipse(x, y + r * .72, r * .2, r * .13, 0, 0, TAU); ctx.fill();
+}
+function hex(x, y, r) { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
+function drawNode(n) {
+  const r = radius(n) * (1 + n.pulse * .12), [fill, edge] = OWN[n.owner];
+  ctx.fillStyle = 'rgba(40,70,20,.18)'; ctx.beginPath(); ctx.ellipse(n.x + 3 * S, n.y + r * .75, r * .95, r * .35, 0, 0, TAU); ctx.fill();
+  if (n.type === 'h') {
+    if (n.owner === 2) drawNest(n.x, n.y, r * 1.05); else drawSkep(n.x, n.y, r * 1.05, n.owner);
+    if (n.owner) for (let k = 0; k < 3; k++) { const a = t * (1.6 + k * .3) + k * 2.1 + n.i, rr = r * (1.25 + .15 * Math.sin(t * 2 + k)); drawBee(n.x + Math.cos(a) * rr, n.y - r * .2 + Math.sin(a) * rr * .55, S * .8, n.owner === 2, a + Math.PI / 2, Math.sin(t * 40 + k)); }
+  } else {
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + t * .2; ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(n.x + Math.cos(a) * r * .55, n.y + Math.sin(a) * r * .55, r * .48, r * .3, a, 0, TAU); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5 * S; ctx.stroke(); }
+    ctx.fillStyle = n.owner === 2 ? '#5b2a22' : '#e0a020'; ctx.beginPath(); ctx.arc(n.x, n.y, r * .42, 0, TAU); ctx.fill();
+  }
+  if (n.type === 'h') { ctx.fillStyle = 'rgba(255,248,232,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x - 17 * S, n.y - 13 * S, 34 * S, 22 * S, 11 * S) : ctx.rect(n.x - 17 * S, n.y - 13 * S, 34 * S, 22 * S); ctx.fill(); }
+  ctx.fillStyle = n.type === 'h' ? '#2f2a1e' : '#fff'; ctx.font = `800 ${Math.round((n.type === 'h' ? 16 : 14) * S + 2)}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (n.type !== 'h') { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeText(Math.floor(n.units), n.x, n.y + 1); }
+  ctx.fillText(Math.floor(n.units), n.x, n.type === 'h' ? n.y - 1.5 * S : n.y + 1);
+}
+function drawSwarm(s) {
+  const a = s.from, b = s.to, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30 * S, k = Math.min(18, 3 + Math.ceil(s.n / 2));
+  for (let i = 0; i < k; i++) {
+    const p = clamp(s.p - i * .012, 0, 1), q = 1 - p;
+    const x = q * q * a.x + 2 * q * p * mx + p * p * b.x + Math.sin(t * 9 + i * 2.1 + s.seed) * 6 * S, y = q * q * a.y + 2 * q * p * my + p * p * b.y + Math.cos(t * 8 + i * 1.7 + s.seed) * 6 * S;
+    drawBee(x, y, S * .9, s.owner === 2, Math.atan2(b.y - a.y, b.x - a.x), Math.sin(t * 45 + i * 1.3));
+  }
+  const p = s.p, q = 1 - p, hx = q * q * a.x + 2 * q * p * mx + p * p * b.x, hy = q * q * a.y + 2 * q * p * my + p * p * b.y;
+  ctx.fillStyle = s.owner === 1 ? '#5a3a00' : '#fff'; ctx.font = `800 ${Math.round(12 * S + 2)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(s.n, hx, hy - 12 * S);
+}
+function draw() {
+  if (mode === 'sheet') return;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#b6dd7a'); g.addColorStop(1, '#86bb52'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { const x = (i * 137.5 % 100) / 100 * W, y = (i * 61.8 % 100) / 100 * H, sw = Math.sin(t * 1.5 + i) * 2 * S;
+    ctx.strokeStyle = 'rgba(60,110,30,.35)'; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw, y - 6 * S, x + sw * 1.5, y - 11 * S); ctx.stroke();
+    if (i % 7 === 0) { ctx.fillStyle = ['#fff6', '#ffe08a99', '#f6b5d099'][i % 3]; ctx.beginPath(); ctx.arc(x + 8 * S, y - 4 * S, 2.5 * S, 0, TAU); ctx.fill(); } }
+  if (mode === 'play' || mode === 'end') {
+    ctx.strokeStyle = 'rgba(80,60,20,.12)'; ctx.lineWidth = 2 * S; ctx.setLineDash([4 * S, 8 * S]);
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { const a = nodes[i], b = nodes[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < Math.min(W, H) * .42) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+    ctx.setLineDash([]);
+    if (drag) {
+      const target = nodeAt(drag.x, drag.y);
+      for (const f of drag.from) { ctx.strokeStyle = 'rgba(216,144,26,.85)'; ctx.lineWidth = 4 * S; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(target ? target.x : drag.x, target ? target.y : drag.y); ctx.stroke(); }
+      if (target) { ctx.strokeStyle = target.owner === 1 ? 'rgba(216,144,26,.9)' : 'rgba(158,47,38,.85)'; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.arc(target.x, target.y, radius(target) + 10 * S, 0, TAU); ctx.stroke(); }
+    }
+    for (const n of nodes) drawNode(n);
+    for (const s of swarms) drawSwarm(s);
+    for (const f of fx) { ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3 * S, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- loop ---------- */
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; S = clamp(Math.min(W, H) / 700, .72, 1.3); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); nodes.forEach(place); }
+addEventListener('resize', resize);
+let last = performance.now();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(RM ? dt : dt); draw(); requestAnimationFrame(frame); }
+resize(); startLevel(Math.min(save.level, LEVELS.length)); mode = 'story'; applyLang(); showStory(); $('go').focus();
+requestAnimationFrame(frame);
+window.__bees = {sheet() { mode = 'sheet'; const cx = W / 2, cy = H / 2; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H);
+  const S0 = S; S = 2.2; drawSkep(cx - 330, cy - 40, 60, 1); drawSkep(cx - 130, cy - 40, 60, 0); drawNest(cx + 80, cy - 40, 62);
+  const fl = {lx: 0, ly: 0, x: cx + 280, y: cy - 40, type: 'f', owner: 1, units: 12, pulse: 0, i: 0}; drawNode(fl);
+  S = 1; drawBee(cx - 200, cy + 150, 7, false, 0, .4); drawBee(cx + 120, cy + 150, 7, true, 0, .4); S = S0; },
+  get state() { return {mode, cur, elapsed, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.length}; }, send: (a, b) => send(nodes[a], nodes[b], 1)};
+})();
+</script>
+</body>
+</html>
