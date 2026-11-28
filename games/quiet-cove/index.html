@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тихая бухта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: the cove fills the screen; title and counters top-left, sound/language top-right, the lantern button bottom-centre, story cards in the middle. Single night world by design. */
+:root{
+  --night:#070c1a; --ink:#ecf0f8; --mist:#9aa6c4; --warm:#ffd98a; --glass:rgba(16,24,44,.6); --edge:rgba(236,240,248,.16);
+  --display:"Philosopher",Georgia,serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.brand{min-width:0}
+.brand h1{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.1;margin:0}
+.brand p{margin:.3rem 0 0;color:var(--mist);font-size:.9rem;font-variant-numeric:tabular-nums}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.pill{font:600 .85rem var(--body);color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:999px;padding:.5rem .9rem;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pill[aria-pressed="false"]{color:var(--mist);opacity:.75}
+.pill:focus-visible,.btn:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:8px;align-items:center}
+.lantern{font:700 .95rem var(--body);color:#1b1408;background:var(--warm);border:0;border-radius:999px;padding:.7rem 1.2rem;cursor:pointer;box-shadow:0 0 24px rgba(255,217,138,.35)}
+.lantern:disabled{opacity:.4;box-shadow:none;cursor:default}
+.hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);width:min(calc(100vw - 32px),460px);
+  text-align:center;font-family:var(--display);font-size:1.08rem;line-height:1.4;opacity:.9;pointer-events:none;transition:opacity 1.4s;text-shadow:0 0 12px rgba(0,0,0,.8)}
+.hint.gone{opacity:0}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(4,7,16,.55);z-index:5}
+.card{max-width:420px;width:100%;background:#f4ecda;color:#2b2318;border-radius:18px;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  font-family:var(--display);position:relative}
+.card .k{font:700 .75rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:#8a7756}
+.card h2{margin:.35rem 0 .7rem;font-size:1.6rem;line-height:1.15}
+.card p{margin:0 0 .8rem;font-size:1.08rem;line-height:1.5}
+.card .sign{text-align:right;font-style:italic;color:#6b5a40}
+.card .stars{font-size:1.9rem;letter-spacing:.2em;color:#d9a441;margin:.2rem 0 .6rem}
+.card .stars .off{color:#cdbf9f}
+.card ul{margin:0 0 1rem;padding-left:0;list-style:none;font:600 .95rem var(--body);color:#5a4a33}
+.btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.4rem;background:#2b2318;color:#f4ecda;cursor:pointer}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Тихая бухта"></canvas>
+<div class="hud">
+  <div class="brand"><h1 id="title">Тихая бухта</h1><p id="count"></p></div>
+  <div class="controls">
+    <button class="pill" id="snd" type="button" aria-pressed="true">Звуки</button>
+    <button class="pill" id="mus" type="button" aria-pressed="true">Море</button>
+    <button class="pill" id="lang" type="button">ҚАЗ</button>
+  </div>
+</div>
+<div class="hint gone" id="hint"></div>
+<div class="bottom"><button class="lantern" id="buoy" type="button">Поставить фонарь · 2</button></div>
+
+<div class="overlay" id="intro">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="k" id="introK">Письмо</div>
+    <h2 id="introTitle">Тихая бухта</h2>
+    <p id="introText"></p>
+    <p class="sign" id="introSign"></p>
+    <button class="btn" id="start" type="button">Зажечь маяк</button>
+  </div>
+</div>
+<div class="overlay" id="win" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="k" id="winK">Ночь 1</div>
+    <h2 id="winTitle">Все лодки дома</h2>
+    <div class="stars" id="stars"></div>
+    <ul id="winList"></ul>
+    <p id="winQuote"></p>
+    <div class="btns"><button class="btn" id="again" type="button">Сыграть ещё раз</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const fog = document.createElement('canvas'), fctx = fog.getContext('2d');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ---------- text ---------- */
+const STR = {
+  ru: {title: 'Тихая бухта', night: n => `Ночь ${n}`, boats: (d, t) => `Лодки у причала: ${d} из ${t}`, snd: 'Звуки', mus: 'Море',
+    buoy: n => `Поставить фонарь · ${n}`, buoyNone: 'Фонари закончились', letter: 'Письмо', start: 'Зажечь маяк',
+    introText: 'Маяк не гас сорок лет. Теперь он твой. Ночью лодки ищут дорогу домой сквозь туман, и только твой свет покажет им, где рифы. Держи его зажжённым, и бухта вспомнит своих.',
+    introSign: 'Твоя бабушка Айсулу', h1: 'Веди луч пальцем или мышкой. Лодки плывут к свету', h2: 'Рифы видно только в луче. Веди лодку в обход',
+    h3: 'Фонарь удержит лодку на месте, пока ведёшь другую', hBump: 'Лодка упёрлась в риф. Посвети в обход', hDock: 'Лодка у причала',
+    winTitle: 'Все лодки дома', s1: 'Все лодки у причала', s2: 'Ни одного столкновения с рифом', s3: 'Не больше одного фонаря',
+    cargo: 'Груз: доски ×3, верёвка ×1', quote: '«Я думал, маяк погас навсегда. Утром зайду, расскажу про твою бабушку». — рыбак Берик', again: 'Сыграть ещё раз',
+    aria: 'Тихая бухта. Веди луч маяка, чтобы провести лодки к причалу.'},
+  kk: {title: 'Тыныш шығанақ', night: n => `${n}-түн`, boats: (d, t) => `Айлақтағы қайықтар: ${d} / ${t}`, snd: 'Дыбыс', mus: 'Теңіз',
+    buoy: n => `Шам қою · ${n}`, buoyNone: 'Шамдар бітті', letter: 'Хат', start: 'Маякты жағу',
+    introText: 'Маяк қырық жыл бойы сөнген жоқ. Енді ол сенікі. Түнде қайықтар тұман арқылы үйге жол іздейді, ал тек сенің жарығың оларға рифтерді көрсетеді. Оны жанып тұратындай ұста, сонда шығанақ өз адамдарын еске алады.',
+    introSign: 'Әжең Айсұлу', h1: 'Сәулені саусақпен не тінтуірмен жүргіз. Қайықтар жарыққа жүзеді', h2: 'Рифтер тек сәуледе көрінеді. Қайықты айналып өткіз',
+    h3: 'Шам қайықты орнында ұстайды, сен басқасын жүргізгенше', hBump: 'Қайық рифке тірелді. Айналып жарық түсір', hDock: 'Қайық айлақта',
+    winTitle: 'Барлық қайық үйде', s1: 'Барлық қайық айлақта', s2: 'Рифке бірде-бір соқтығыс жоқ', s3: 'Бір шамнан артық емес',
+    cargo: 'Жүк: тақтай ×3, арқан ×1', quote: '«Маяк мәңгіге сөнді деп ойлап едім. Таңертең келіп, әжең туралы айтып беремін». — балықшы Берік', again: 'Қайта ойнау',
+    aria: 'Тыныш шығанақ. Қайықтарды айлаққа жеткізу үшін маяк сәулесін жүргіз.'},
+  en: {title: 'Quiet Cove', night: n => `Night ${n}`, boats: (d, t) => `Boats at the pier: ${d} of ${t}`, snd: 'Sound', mus: 'Sea',
+    buoy: n => `Place a lantern · ${n}`, buoyNone: 'No lanterns left', letter: 'A letter', start: 'Light the lighthouse',
+    introText: 'The lighthouse has not gone dark in forty years. Now it is yours. At night boats look for their way home through the fog, and only your light can show them the reefs. Keep it burning and the cove will remember its people.',
+    introSign: 'Your grandmother Aisulu', h1: 'Guide the beam with your finger or mouse. Boats sail towards the light', h2: 'Reefs only show in the beam. Lead the boat around them',
+    h3: 'A lantern keeps a boat in place while you guide another', hBump: 'A boat bumped a reef. Light a way around it', hDock: 'A boat reached the pier',
+    winTitle: 'Every boat is home', s1: 'All boats at the pier', s2: 'No reef bumps', s3: 'One lantern or fewer',
+    cargo: 'Cargo: planks ×3, rope ×1', quote: '"I thought the lighthouse had gone dark for good. I\'ll drop by in the morning and tell you about your grandmother." — Berik the fisherman', again: 'Play again',
+    aria: 'Quiet Cove. Guide the lighthouse beam to bring the boats to the pier.'}
+};
+const LANG_KEY = 'tikho-lang', NEXT = {ru: 'kk', kk: 'en', en: 'ru'}, LABEL = {ru: 'RU', kk: 'ҚАЗ', en: 'EN'};
+const detect = () => { const n = (navigator.language || 'ru').toLowerCase(); return n.startsWith('kk') ? 'kk' : n.startsWith('ru') ? 'ru' : 'en'; };
+let L = 'ru'; try { L = localStorage.getItem(LANG_KEY) || detect(); } catch (e) { L = detect(); }
+if (!STR[L]) L = 'ru';
+const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? v(...a) : v; };
+
+/* ---------- level ---------- */
+// positions are fractions of the screen; sizes scale with S
+const LEVEL = {
+  lighthouse: {x: .13, y: .84},
+  dock: {x: .52, y: .815},
+  boats: [{x: .3, delay: 0}, {x: .7, delay: 7}, {x: .5, delay: 15}],
+  rocksTall: [[.27, .3, 30], [.72, .25, 32], [.5, .44, 34], [.14, .52, 24], [.82, .5, 28], [.33, .63, 24], [.66, .66, 26], [.88, .74, 20], [.47, .17, 22]],
+  rocks: [[.3, .42, 34], [.41, .47, 28], [.53, .44, 38], [.66, .53, 30], [.2, .6, 32], [.6, .67, 26], [.82, .36, 36], [.47, .27, 30],
+          [.36, .63, 22], [.77, .66, 28], [.12, .4, 26], [.88, .55, 24]],
+  buoys: 2
+};
+let W = 0, H = 0, S = 1, DPR = 1, t = 0;
+let rocks = [], boats = [], buoys = [], spot = {x: 0, y: 0}, aim = {x: 0, y: 0}, lamp = {x: 0, y: 0}, dock = {x: 0, y: 0};
+let started = false, finished = false, bumps = 0, buoysLeft = LEVEL.buoys, buoysUsed = 0, elapsed = 0;
+const P = (fx, fy) => ({x: fx * W, y: fy * H});
+
+const rockSet = () => (H > W * 1.15 ? LEVEL.rocksTall : LEVEL.rocks);
+function layout() {
+  const lh = P(LEVEL.lighthouse.x, LEVEL.lighthouse.y); lamp = {x: lh.x, y: lh.y - 70 * S};
+  dock = P(LEVEL.dock.x, LEVEL.dock.y);
+  const set = rockSet();
+  if (rocks.length !== set.length || rocks.set !== set) { rocks = set.map((d, i) => ({x: 0, y: 0, r: 0, seen: 0, seed: i * 7 + 3})); rocks.set = set; }
+  rocks.forEach((r, i) => { const d = set[i]; r.x = d[0] * W; r.y = d[1] * H; r.r = d[2] * S; });
+}
+function reset() {
+  rocks = [];
+  layout();
+  boats = LEVEL.boats.map((b, i) => ({fx: b.x, x: b.x * W, y: -30 * S, a: Math.PI / 2, v: 0, delay: b.delay, state: 'wait', lit: false, everLit: false, bump: 0, slot: i, ph: Math.random() * TAU}));
+  buoys = []; bumps = 0; buoysLeft = LEVEL.buoys; buoysUsed = 0; finished = false; elapsed = 0;
+  spot = P(.5, .45); aim = {...spot};
+  updateUI();
+}
+
+/* ---------- audio ---------- */
+let ac = null, sfx, sea, soundOn = true, seaOn = true, noiseBuf;
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19].map(s => 392 * Math.pow(2, s / 12));
+function initAudio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  ac = new A();
+  sfx = ac.createGain(); sfx.gain.value = soundOn ? .55 : 0;
+  const delay = ac.createDelay(2), fb = ac.createGain(), lp = ac.createBiquadFilter(), wet = ac.createGain();
+  delay.delayTime.value = .38; fb.gain.value = .33; lp.type = 'lowpass'; lp.frequency.value = 1800; wet.gain.value = .4;
+  sfx.connect(ac.destination); sfx.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); let last = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
+  sea = ac.createGain(); sea.gain.value = 0; sea.connect(ac.destination);
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+  const g = ac.createGain(); g.gain.value = .6;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .11; lg.gain.value = .4; lfo.connect(lg); lg.connect(g.gain);
+  const lfo2 = ac.createOscillator(), lg2 = ac.createGain(); lfo2.frequency.value = .07; lg2.gain.value = 220; lfo2.connect(lg2); lg2.connect(f.frequency);
+  src.connect(f); f.connect(g); g.connect(sea); src.start(); lfo.start(); lfo2.start();
+  setSea(seaOn);
+}
+function setSea(on) { seaOn = on; if (!ac) return; const n = ac.currentTime; sea.gain.cancelScheduledValues(n); sea.gain.setValueAtTime(sea.gain.value, n); sea.gain.linearRampToValueAtTime(on ? .45 : 0, n + (on ? 2.5 : .8)); }
+function bell(freq, vol = .15, delayS = 0, len = 2.8) {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime + delayS, g = ac.createGain();
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + len); g.connect(sfx);
+  [[1, .9], [2.01, .2], [3.98, .05]].forEach(([m, v]) => { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = freq * m; og.gain.value = v; o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + len + .05); });
+}
+function knock() {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + .2);
+  g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(.4, t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3);
+  o.connect(g); g.connect(sfx); o.start(t0); o.stop(t0 + .32);
+}
+
+/* ---------- ui ---------- */
+let hintTimer = 0, hintKey = '';
+function setHint(k, secs = 5) { hintKey = k; $('hint').textContent = tr(k); $('hint').classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').classList.add('gone'), secs * 1000); }
+function updateUI() {
+  const docked = boats.filter(b => b.state === 'docked').length;
+  $('count').textContent = `${tr('night', 1)} · ${tr('boats', docked, boats.length)}`;
+  $('buoy').textContent = buoysLeft > 0 ? tr('buoy', buoysLeft) : tr('buoyNone');
+  $('buoy').disabled = buoysLeft <= 0 || !started || finished;
+}
+function applyLang() {
+  document.documentElement.lang = L; document.title = tr('title'); cv.setAttribute('aria-label', tr('aria'));
+  $('title').textContent = tr('title'); $('snd').textContent = tr('snd'); $('mus').textContent = tr('mus'); $('lang').textContent = LABEL[NEXT[L]];
+  $('introK').textContent = tr('letter'); $('introTitle').textContent = tr('title'); $('introText').textContent = tr('introText'); $('introSign').textContent = tr('introSign');
+  $('start').textContent = tr('start'); $('again').textContent = tr('again');
+  if (hintKey) $('hint').textContent = tr(hintKey);
+  if (finished) fillWin();
+  updateUI();
+}
+$('lang').addEventListener('click', () => { L = NEXT[L]; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); });
+$('snd').addEventListener('click', () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (ac) sfx.gain.setTargetAtTime(soundOn ? .55 : 0, ac.currentTime, .1); });
+$('mus').addEventListener('click', () => { const on = !seaOn; $('mus').setAttribute('aria-pressed', on); initAudio(); setSea(on); });
+$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; updateUI(); setHint('h1', 6); bell(SCALE[4], .14); });
+$('again').addEventListener('click', () => { $('win').hidden = true; reset(); started = true; updateUI(); });
+$('buoy').addEventListener('click', () => {
+  if (buoysLeft <= 0 || finished) return;
+  buoys.push({x: spot.x, y: spot.y, fx: spot.x / W, fy: spot.y / H, born: t}); buoysLeft--; buoysUsed++; bell(SCALE[6], .12); updateUI();
+});
+document.querySelectorAll('.controls button, .bottom button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
+
+/* ---------- input ---------- */
+let dragging = false;
+function setAim(e) { aim.x = clamp(e.clientX, 10, W - 10); aim.y = clamp(e.clientY, 10, H - 10); }
+cv.addEventListener('pointerdown', e => { if (!started) return; initAudio(); dragging = true; cv.setPointerCapture(e.pointerId); setAim(e); });
+cv.addEventListener('pointermove', e => { if (!started) return; if (dragging || e.pointerType === 'mouse') setAim(e); });
+const up = () => { dragging = false; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+/* ---------- simulation ---------- */
+const R_SPOT = () => Math.max(105 * S, 84), R_BUOY = () => Math.max(85 * S, 70), R_DOCK = () => Math.max(75 * S, 62);
+const ENTER_Y = () => Math.max(95 * S, 118);
+function inBeam(p) {
+  if (dist(p, spot) < R_SPOT()) return true;
+  const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1;
+  const px = p.x - lamp.x, py = p.y - lamp.y, along = (px * dx + py * dy) / len;
+  if (along < 0 || along > len) return false;
+  const off = Math.abs(px * dy - py * dx) / len, half = R_SPOT() * (along / len) * .9 + 8 * S;
+  return off < half;
+}
+let hintsShown = new Set();
+function hintOnce(k, secs) { if (hintsShown.has(k)) return; hintsShown.add(k); setHint(k, secs); }
+function update(dt) {
+  t += dt;
+  spot.x = lerp(spot.x, aim.x, 1 - Math.exp(-dt * 9)); spot.y = lerp(spot.y, aim.y, 1 - Math.exp(-dt * 9));
+  if (!started || finished) return;
+  elapsed += dt;
+  for (const r of rocks) if (inBeam(r) || buoys.some(b => dist(b, r) < R_BUOY() + r.r)) r.seen = Math.min(1, r.seen + dt * 2);
+  if (elapsed > 9) hintOnce('h2', 6);
+  if (elapsed > 22 && buoysUsed === 0) hintOnce('h3', 6);
+
+  for (const b of boats) {
+    if (b.state === 'docked') { const s = slotPos(b.slot); b.x = lerp(b.x, s.x, 1 - Math.exp(-dt * 3)); b.y = lerp(b.y, s.y, 1 - Math.exp(-dt * 3)); b.a = lerp(b.a, -Math.PI / 2, 1 - Math.exp(-dt * 3)); continue; }
+    if (b.state === 'wait') { if (elapsed >= b.delay) b.state = 'enter'; else continue; }
+    if (b.bump > 0) { b.bump -= dt; b.v *= .9; continue; }
+    let target = null, stopAt = 0;
+    b.lit = inBeam(b);
+    if (b.state === 'enter') { target = {x: b.x, y: ENTER_Y()}; if (b.y >= ENTER_Y() - 5) b.state = 'sea'; }
+    else if (b.lit) target = spot;
+    else {
+      const nb = buoys.filter(o => dist(o, b) < R_BUOY()).sort((p, q) => dist(p, b) - dist(q, b))[0];
+      if (nb) { target = nb; stopAt = 22 * S; }
+      else if (dist(b, dock) < R_DOCK()) target = dock;
+    }
+    if (b.lit && !b.everLit) { b.everLit = true; bell(SCALE[7], .07, 0, 1.8); }
+    let want = 0;
+    if (target) {
+      const d = dist(b, target), ang = Math.atan2(target.y - b.y, target.x - b.x);
+      let da = ((ang - b.a + Math.PI * 3) % TAU) - Math.PI; b.a += clamp(da, -2.4 * dt, 2.4 * dt);
+      want = d > stopAt + 4 ? 62 * S * clamp((d - stopAt) / (45 * S), .25, 1) * (Math.abs(da) > 1.4 ? .35 : 1) : 0;
+      if (b.state === 'enter') want = 40 * S;
+    }
+    b.v = lerp(b.v, want, 1 - Math.exp(-dt * 2.5));
+    const nx = b.x + Math.cos(b.a) * b.v * dt, ny = b.y + Math.sin(b.a) * b.v * dt;
+    const hit = rocks.find(r => Math.hypot(nx - r.x, ny - r.y) < r.r + 11 * S);
+    if (hit) {
+      const ax = b.x - hit.x, ay = b.y - hit.y, l = Math.hypot(ax, ay) || 1;
+      b.x += ax / l * 7 * S; b.y += ay / l * 7 * S; b.v = 0; b.bump = .7; bumps++; hit.seen = 1; knock(); hintOnce('hBump', 4);
+    } else { b.x = nx; b.y = ny; }
+    b.x = clamp(b.x, 14 * S, W - 14 * S); b.y = clamp(b.y, -40 * S, H * .9);
+    for (const o of boats) if (o !== b && o.state !== 'docked' && o.state !== 'wait') { const d = dist(o, b), m = 26 * S; if (d < m && d > 0) { const px = (b.x - o.x) / d * (m - d) * .5, py = (b.y - o.y) / d * (m - d) * .5; b.x += px; b.y += py; } }
+    if (b.state === 'sea' && dist(b, dock) < 46 * S) {
+      b.state = 'docked'; b.slot = boats.filter(o => o.state === 'docked').length - 1;
+      [0, 4, 7].forEach((k, i) => bell(SCALE[k + 1], .1, i * .12, 3)); hintOnce('hDock', 3); updateUI();
+      if (boats.every(o => o.state === 'docked')) setTimeout(finish, 1400);
+    }
+  }
+}
+function slotPos(i) { const side = i % 2 ? 1 : -1, row = Math.floor(i / 2); return {x: dock.x + side * 30 * S, y: dock.y + 24 * S + row * 34 * S}; }
+function finish() {
+  finished = true; updateUI(); fillWin(); $('win').hidden = false; $('again').focus();
+  [0, 2, 4, 6, 8].forEach((k, i) => bell(SCALE[k], .1, i * .15, 3.2));
+  try { const best = JSON.parse(localStorage.getItem('quiet-cove-v1') || '{}'); best.night1 = Math.max(best.night1 || 0, starCount()); localStorage.setItem('quiet-cove-v1', JSON.stringify(best)); } catch (e) {}
+}
+const starCount = () => 1 + (bumps === 0 ? 1 : 0) + (buoysUsed <= 1 ? 1 : 0);
+function fillWin() {
+  $('winK').textContent = tr('night', 1); $('winTitle').textContent = tr('winTitle');
+  const got = [true, bumps === 0, buoysUsed <= 1];
+  $('stars').innerHTML = got.map(g => `<span class="${g ? '' : 'off'}">★</span>`).join('');
+  $('winList').innerHTML = [['s1', got[0]], ['s2', got[1]], ['s3', got[2]]].map(([k, g]) => `<li>${g ? '✓' : '·'} ${tr(k)}</li>`).join('') + `<li>${tr('cargo')}</li>`;
+  $('winQuote').textContent = tr('quote');
+}
+
+/* ---------- drawing ---------- */
+function blob(x, y, r, seed, wob = .22) {
+  ctx.beginPath(); const n = 9;
+  for (let i = 0; i <= n; i++) { const a = i / n * TAU, k = 1 + Math.sin(seed * 3.1 + i * 2.3) * wob; const px = x + Math.cos(a) * r * k, py = y + Math.sin(a) * r * k * .85; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath();
+}
+function drawBoat(b) {
+  ctx.save(); ctx.translate(b.x, b.y + Math.sin(t * 1.6 + b.ph) * 1.5 * S); ctx.rotate(b.a); const s = S;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(2 * s, 4 * s, 20 * s, 8 * s, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#7a5434'; ctx.beginPath(); ctx.moveTo(20 * s, 0); ctx.quadraticCurveTo(8 * s, -9 * s, -16 * s, -7 * s); ctx.lineTo(-16 * s, 7 * s); ctx.quadraticCurveTo(8 * s, 9 * s, 20 * s, 0); ctx.fill();
+  ctx.fillStyle = '#a77a4f'; ctx.beginPath(); ctx.moveTo(15 * s, 0); ctx.quadraticCurveTo(6 * s, -5.5 * s, -12 * s, -4.5 * s); ctx.lineTo(-12 * s, 4.5 * s); ctx.quadraticCurveTo(6 * s, 5.5 * s, 15 * s, 0); ctx.fill();
+  ctx.fillStyle = '#e9e1cf'; ctx.beginPath(); ctx.moveTo(4 * s, -1 * s); ctx.lineTo(-8 * s, -10 * s); ctx.lineTo(-8 * s, 8 * s); ctx.closePath(); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+function glow(x, y, r, a, c = '255,217,138') { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+function draw() {
+  // sea
+  let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1b38'); g.addColorStop(1, '#0a2238'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(150,190,230,.07)'; ctx.lineWidth = 1.2 * S; ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { const y = (i * 97 % 1000) / 1000 * H, x = ((i * 61 % 100) / 100 * W + t * (RM ? 3 : 8) * (1 + i % 3)) % (W + 80) - 40; ctx.beginPath(); ctx.arc(x, y, 18 * S, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  // rocks
+  for (const r of rocks) {
+    ctx.fillStyle = 'rgba(220,235,255,.10)'; blob(r.x, r.y, r.r * 1.25 + Math.sin(t * 1.2 + r.seed) * 1.5 * S, r.seed, .15); ctx.fill();
+    ctx.fillStyle = '#2b3240'; blob(r.x, r.y, r.r, r.seed); ctx.fill();
+    ctx.fillStyle = '#3d4657'; blob(r.x - r.r * .2, r.y - r.r * .25, r.r * .55, r.seed + 1); ctx.fill();
+  }
+  // land: shore along the bottom and the lighthouse island
+  ctx.fillStyle = '#1b2a22'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 12) ctx.lineTo(x, H * .905 + Math.sin(x * .012) * 6 * S + Math.sin(x * .031 + 1) * 3 * S);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(214,196,150,.22)'; ctx.fillRect(0, H * .9, W, 4 * S);
+  const lh = P(LEVEL.lighthouse.x, LEVEL.lighthouse.y);
+  ctx.fillStyle = '#1f3127'; blob(lh.x, lh.y + 14 * S, 78 * S, 5, .12); ctx.fill();
+  // pier
+  ctx.fillStyle = '#5b4130'; ctx.fillRect(dock.x - 12 * S, dock.y + 6 * S, 24 * S, H * .92 - dock.y);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (let y = dock.y + 12 * S; y < H * .91; y += 9 * S) { ctx.beginPath(); ctx.moveTo(dock.x - 12 * S, y); ctx.lineTo(dock.x + 12 * S, y); ctx.stroke(); }
+  // boats
+  for (const b of boats) if (b.state !== 'wait') drawBoat(b);
+  // lighthouse tower
+  ctx.save(); ctx.translate(lh.x, lh.y);
+  ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.moveTo(-15 * S, 0); ctx.lineTo(-10 * S, -62 * S); ctx.lineTo(10 * S, -62 * S); ctx.lineTo(15 * S, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b2483a'; ctx.fillRect(-12.5 * S, -24 * S, 25 * S, 9 * S); ctx.fillRect(-11 * S, -47 * S, 22 * S, 8 * S);
+  ctx.fillStyle = '#2c2f3a'; ctx.fillRect(-12 * S, -76 * S, 24 * S, 14 * S); ctx.beginPath(); ctx.moveTo(-14 * S, -76 * S); ctx.lineTo(0, -88 * S); ctx.lineTo(14 * S, -76 * S); ctx.fill();
+  ctx.restore();
+
+  // fog with light cut out
+  fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
+  fctx.fillStyle = 'rgba(5,9,20,.96)'; fctx.fillRect(0, 0, W, H);
+  fctx.globalCompositeOperation = 'destination-out';
+  const cut = (x, y, r, a = 1) => { const gg = fctx.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, `rgba(0,0,0,${a})`); gg.addColorStop(.6, `rgba(0,0,0,${a * .75})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = gg; fctx.beginPath(); fctx.arc(x, y, r, 0, TAU); fctx.fill(); };
+  if (started) {
+    const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = R_SPOT() * .9;
+    const cg = fctx.createLinearGradient(lamp.x, lamp.y, spot.x, spot.y); cg.addColorStop(0, 'rgba(0,0,0,.25)'); cg.addColorStop(1, 'rgba(0,0,0,.7)');
+    fctx.fillStyle = cg; fctx.beginPath(); fctx.moveTo(lamp.x + nx * 5 * S, lamp.y + ny * 5 * S); fctx.lineTo(spot.x + nx * w, spot.y + ny * w); fctx.lineTo(spot.x - nx * w, spot.y - ny * w); fctx.lineTo(lamp.x - nx * 5 * S, lamp.y - ny * 5 * S); fctx.closePath(); fctx.fill();
+    cut(spot.x, spot.y, R_SPOT() * 1.15);
+  }
+  cut(lamp.x, lamp.y + 60 * S, 120 * S, .85); cut(dock.x, dock.y + 20 * S, R_DOCK() * 1.2, .9);
+  for (const b of buoys) cut(b.x, b.y, R_BUOY() * (1 + .03 * Math.sin(t * 2 + b.born)), .85);
+  for (const b of boats) if (b.state === 'docked') cut(b.x, b.y, 40 * S, .6);
+  ctx.drawImage(fog, 0, 0, W, H);
+
+  // things that show through the fog
+  for (const r of rocks) if (r.seen > 0) { ctx.strokeStyle = `rgba(200,220,255,${.16 * r.seen})`; ctx.lineWidth = 1.2 * S; ctx.setLineDash([3 * S, 4 * S]); blob(r.x, r.y, r.r + 4 * S, r.seed); ctx.stroke(); ctx.setLineDash([]); }
+  for (const b of boats) if (b.state !== 'wait') { const lx = b.x + Math.cos(b.a) * 6 * S, ly = b.y + Math.sin(b.a) * 6 * S; glow(lx, ly, 14 * S, b.lit ? .9 : .5); ctx.fillStyle = '#fff2c4'; ctx.beginPath(); ctx.arc(lx, ly, 2 * S, 0, TAU); ctx.fill(); if (b.bump > 0) { ctx.strokeStyle = `rgba(255,160,120,${b.bump})`; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(b.x, b.y, 24 * S + (0.7 - b.bump) * 20 * S, 0, TAU); ctx.stroke(); } }
+  for (const b of buoys) { ctx.fillStyle = '#c0533f'; ctx.beginPath(); ctx.arc(b.x, b.y + 3 * S, 6 * S, 0, TAU); ctx.fill(); glow(b.x, b.y - 4 * S, 26 * S, .8); ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(b.x, b.y - 4 * S, 3 * S, 0, TAU); ctx.fill(); }
+  if (started) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const dx = spot.x - lamp.x, dy = spot.y - lamp.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = R_SPOT() * .9;
+    const bg = ctx.createLinearGradient(lamp.x, lamp.y, spot.x, spot.y); bg.addColorStop(0, 'rgba(255,220,150,.22)'); bg.addColorStop(1, 'rgba(255,220,150,.05)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(lamp.x, lamp.y); ctx.lineTo(spot.x + nx * w, spot.y + ny * w); ctx.lineTo(spot.x - nx * w, spot.y - ny * w); ctx.closePath(); ctx.fill();
+    glow(spot.x, spot.y, R_SPOT(), .12); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,230,170,.35)'; ctx.lineWidth = 1.5 * S; ctx.beginPath(); ctx.arc(spot.x, spot.y, R_SPOT() * .55, 0, TAU); ctx.stroke();
+  }
+  glow(lamp.x, lamp.y, 40 * S, started ? .95 : .35); ctx.fillStyle = started ? '#fff6d8' : '#8a8270'; ctx.beginPath(); ctx.arc(lamp.x, lamp.y, 5 * S, 0, TAU); ctx.fill();
+  glow(dock.x, dock.y - 4 * S, 16 * S, .7); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(dock.x, dock.y - 4 * S, 2.5 * S, 0, TAU); ctx.fill();
+}
+
+/* ---------- loop ---------- */
+function resize() {
+  const ow = W, oh = H;
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; S = clamp(Math.min(W, H) / 820, .62, 1.35);
+  cv.width = fog.width = Math.round(W * DPR); cv.height = fog.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (ow) { for (const b of boats) { b.x = b.x / ow * W; b.y = b.y / oh * H; } for (const b of buoys) { b.x = b.fx * W; b.y = b.fy * H; } spot.x = spot.x / ow * W; spot.y = spot.y / oh * H; aim = {...spot}; }
+  layout();
+}
+addEventListener('resize', resize);
+let last = performance.now();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+resize(); reset(); applyLang(); $('start').focus();
+requestAnimationFrame(frame);
+window.__cove = {get state() { return {boats: boats.map(b => ({s: b.state, x: b.x, y: b.y})), bumps, buoysUsed, finished, spot, lamp, dock, rocks: rocks.map(r => ({x: r.x, y: r.y, r: r.r}))}; }};
+})();
+</script>
+</body>
+</html>
