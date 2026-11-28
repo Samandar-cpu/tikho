@@ -243,7 +243,7 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 const note = k => STR[L].notes[k];
 
 /* ---------- save ---------- */
-const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.6';
+const SAVE_KEY = 'quiet-cove-v2', VERSION = '1.7';
 const fresh = () => ({night: 1, planks: 0, rope: 0, built: {}, stars: {}, note: '', phase: 'intro', done: false});
 let save = fresh();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.night) save = Object.assign(fresh(), s); } catch (e) {}
@@ -346,6 +346,7 @@ function knock(f0 = 180) {
 const ADS = {ready: false, sdk: null, busy: false, playing: false};
 function wantPlatform() {
   const hosts = [location.hostname, document.referrer].concat(location.ancestorOrigins ? [...location.ancestorOrigins] : []);
+  if (window.TIKHO_NO_SDK) return false;
   return !!window.TIKHO_CG || /[?&]cg\b/.test(location.search) || hosts.some(h => /crazygames\./i.test(String(h)));
 }
 function loadSdk() {
