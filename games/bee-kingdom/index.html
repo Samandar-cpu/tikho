@@ -19,7 +19,7 @@
 html,body{height:100%}
 body{margin:0;background:#9ccc65;color:var(--ink);font-family:var(--body);overflow:hidden;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
   padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none;z-index:3}
@@ -55,6 +55,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .crit{list-style:none;padding:0;margin:0 0 1rem;display:grid;gap:4px;font:700 .95rem var(--body);color:#7a6c50}
 .crit .ok{color:var(--good)}
 .honey{font:800 1rem var(--body);color:#a86d00;margin:0 0 .8rem;font-variant-numeric:tabular-nums}
+.adb{display:block;width:100%;margin:12px 0 0;background:#2f6fdf!important;color:#fff!important}
 .btn{font:800 1rem var(--body);border:0;border-radius:999px;padding:.75rem 1.3rem;background:var(--ink);color:var(--paper);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--muted);border:1px solid #e0d6bb}
 .btn.honeyb{background:#e9a722;color:var(--ink)}
@@ -137,6 +138,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div class="stars" id="stars"></div>
     <ul class="crit" id="endCrit"></ul>
     <p class="honey" id="endHoney"></p>
+    <button class="btn adb" id="endAd" type="button" hidden></button>
     <div class="btns"><button class="btn honeyb" id="endNext" type="button"></button><button class="btn" id="endHive" type="button"></button><button class="btn ghost" id="endMap" type="button"></button></div>
   </div>
 </div>
@@ -170,13 +172,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <script>
-try { if (window.TIKHO_CG) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
+try { if (window.TIKHO_CG || window.TIKHO_YA) document.querySelectorAll('.home').forEach(a => a.hidden = true); } catch (e) {}
 (() => {
 const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '1.6', N = 18;
+const VERSION = '1.7', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -184,7 +186,7 @@ const STR = {
   ru: {title: 'Пчелиное королевство', sub: 'Верни королевство юной королеве Миле', play: 'Играть', hive: 'Улей', settings: 'Настройки', mapT: 'Карта королевства',
     ch: ['Солнечный луг', 'Тёмный лес', 'Шершневы горы'], chK: n => `Глава ${n}`, level: n => `Уровень ${n}`,
     go: 'В бой!', back: 'Карта', pause: 'Пауза', resume: 'Продолжить', restart: 'Заново', next: 'Дальше', retry: 'Ещё раз',
-    win: 'Победа!', lose: 'Враги победили', loseText: 'Улучши пчёл в улье и попробуй снова.', helpNext: n => `В следующий раз королева пришлёт подмогу: +${n} пчёл в каждый улей, а враги станут слабее.`, helpOn: n => `Подмога королевы: +${n} пчёл в каждом улье`, got: n => `Мёд: +${n}`, honey: n => `Мёд: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Победа!', lose: 'Враги победили', loseText: 'Улучши пчёл в улье и попробуй снова.', helpNext: n => `В следующий раз королева пришлёт подмогу: +${n} пчёл в каждый улей, а враги станут слабее.`, helpOn: n => `Подмога королевы: +${n} пчёл в каждом улье`, adDouble: n => `📺 Реклама: мёд ×2 (+${n})`, got: n => `Мёд: +${n}`, honey: n => `Мёд: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Победа', s2: t => `Быстрее ${t}`, s3: 'Не потерять ни одного улья', locked: n => `Сначала пройди уровень ${n}`,
     hiveT: 'Улей королевы', hiveGo: n => `Уровень ${n}`, dance: 'Танец', danceS: n => `${n} с`,
     up_speed: 'Разведчицы', d_speed: 'Пчёлы летают быстрее', up_growth: 'Кормилицы', d_growth: 'Ульи растят пчёл быстрее',
@@ -202,7 +204,7 @@ const STR = {
   kk: {title: 'Ара патшалығы', sub: 'Патшалықты жас патшайым Милаға қайтар', play: 'Ойнау', hive: 'Ұя', settings: 'Баптаулар', mapT: 'Патшалық картасы',
     ch: ['Күн шалғыны', 'Қараңғы орман', 'Мүйізқұрт таулары'], chK: n => `${n}-тарау`, level: n => `${n}-деңгей`,
     go: 'Алға!', back: 'Карта', pause: 'Үзіліс', resume: 'Жалғастыру', restart: 'Қайта бастау', next: 'Әрі қарай', retry: 'Қайта',
-    win: 'Жеңіс!', lose: 'Жаулар жеңді', loseText: 'Ұяда араларды жақсартып, қайта байқап көр.', helpNext: n => `Келесі жолы патшайым көмек жібереді: әр ұяға +${n} ара, ал жаулар әлсірейді.`, helpOn: n => `Патшайымның көмегі: әр ұяда +${n} ара`, got: n => `Бал: +${n}`, honey: n => `Бал: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Жеңіс!', lose: 'Жаулар жеңді', loseText: 'Ұяда араларды жақсартып, қайта байқап көр.', helpNext: n => `Келесі жолы патшайым көмек жібереді: әр ұяға +${n} ара, ал жаулар әлсірейді.`, helpOn: n => `Патшайымның көмегі: әр ұяда +${n} ара`, adDouble: n => `📺 Жарнама: бал ×2 (+${n})`, got: n => `Бал: +${n}`, honey: n => `Бал: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Жеңіс', s2: t => `${t} ішінде`, s3: 'Бірде-бір ұяны жоғалтпау', locked: n => `Алдымен ${n}-деңгейден өт`,
     hiveT: 'Патшайым ұясы', hiveGo: n => `${n}-деңгей`, dance: 'Би', danceS: n => `${n} с`,
     up_speed: 'Барлаушылар', d_speed: 'Аралар жылдамырақ ұшады', up_growth: 'Қоректендірушілер', d_growth: 'Ұялар араны жылдамырақ өсіреді',
@@ -220,7 +222,7 @@ const STR = {
   en: {title: 'Bee Kingdom', sub: 'Win the kingdom back for young Queen Mila', play: 'Play', hive: 'Hive', settings: 'Settings', mapT: 'Kingdom map',
     ch: ['Sunny Meadow', 'Dark Forest', 'Hornet Peaks'], chK: n => `Chapter ${n}`, level: n => `Level ${n}`,
     go: 'Fly!', back: 'Map', pause: 'Paused', resume: 'Resume', restart: 'Restart', next: 'Next', retry: 'Try again',
-    win: 'Victory!', lose: 'The enemies won', loseText: 'Upgrade your bees in the hive and try again.', helpNext: n => `Next time the queen sends help: +${n} bees in every hive, and the enemies get weaker.`, helpOn: n => `Queen's help: +${n} bees in every hive`, got: n => `Honey: +${n}`, honey: n => `Honey: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
+    win: 'Victory!', lose: 'The enemies won', loseText: 'Upgrade your bees in the hive and try again.', helpNext: n => `Next time the queen sends help: +${n} bees in every hive, and the enemies get weaker.`, helpOn: n => `Queen's help: +${n} bees in every hive`, adDouble: n => `📺 Watch an ad: honey ×2 (+${n})`, got: n => `Honey: +${n}`, honey: n => `Honey: ${n}`, starsTotal: (a, b) => `★ ${a}/${b}`,
     s1: 'Win', s2: t => `Win in under ${t}`, s3: "Don't lose a single hive", locked: n => `Beat level ${n} first`,
     hiveT: "The queen's hive", hiveGo: n => `Level ${n}`, dance: 'Dance', danceS: n => `${n}s`,
     up_speed: 'Scouts', d_speed: 'Bees fly faster', up_growth: 'Nurses', d_growth: 'Hives raise bees faster',
@@ -342,7 +344,50 @@ function musicTick(dt) {
   if (beat % 16 === 0) tone(chord[0] / 2, .5, 3.2, 'sine', 0, mus);
   if (beat % 2 === 0 || Math.random() < .35) tone(chord[(beat * 7 + (Math.random() * 2 | 0)) % 4] * (Math.random() < .2 ? 2 : 1), .32, .9, 'triangle', 0, mus);
 }
-function applyAudio() { if (!ac) return; sfx.gain.setTargetAtTime(save.sound ? .5 : 0, ac.currentTime, .05); mus.gain.setTargetAtTime(save.music ? .16 : 0, ac.currentTime, .2); }
+function applyAudio() { if (!ac) return; const h = PLAT.hushed; sfx.gain.setTargetAtTime(save.sound && !h ? .5 : 0, ac.currentTime, .05); mus.gain.setTargetAtTime(save.music && !h ? .16 : 0, ac.currentTime, .2); }
+
+/* ---------- platform: Yandex Games (TIKHO_YA build) or CrazyGames full launch (TIKHO_CG build with SDK) ---------- */
+const PLAT = {kind: '', sdk: null, ready: false, busy: false, ext: false, playing: false, hushed: false, lastAd: 0};
+function hush(on) { PLAT.hushed = on; applyAudio(); }
+async function initPlatform() {
+  try {
+    if (window.TIKHO_YA && window.YaGames) {
+      const ysdk = await YaGames.init(); PLAT.kind = 'ya'; PLAT.sdk = ysdk; PLAT.ready = true;
+      const lg = String((ysdk.environment && ysdk.environment.i18n && ysdk.environment.i18n.lang) || 'ru').toLowerCase();
+      L = lg === 'kk' ? 'kk' : ['ru', 'be', 'uk', 'uz', 'ky', 'tg', 'tk', 'hy', 'az', 'ka'].includes(lg) ? 'ru' : 'en'; applyLang();
+      ysdk.on('game_api_pause', () => { PLAT.ext = true; hush(true); });
+      ysdk.on('game_api_resume', () => { PLAT.ext = false; hush(false); });
+      ysdk.features.LoadingAPI?.ready();
+    } else if (window.TIKHO_CG && !window.TIKHO_NO_SDK && window.CrazyGames && window.CrazyGames.SDK) {
+      const sdk = window.CrazyGames.SDK; await sdk.init(); if (sdk.environment === 'disabled') return;
+      PLAT.kind = 'cg'; PLAT.sdk = sdk; PLAT.ready = true;
+      try { sdk.game.loadingStart(); sdk.game.loadingStop(); } catch (e) {}
+      try { if (sdk.game.settings && sdk.game.settings.muteAudio) hush(true); sdk.game.addSettingsChangeListener(st => hush(!!st.muteAudio)); } catch (e) {}
+    }
+  } catch (e) { PLAT.ready = false; }
+}
+function platGameplay(on) {   // gameplay markup: only while a level is actually running
+  if (!PLAT.ready) return;
+  try { if (PLAT.kind === 'ya') on ? PLAT.sdk.features.GameplayAPI?.start() : PLAT.sdk.features.GameplayAPI?.stop(); else on ? PLAT.sdk.game.gameplayStart() : PLAT.sdk.game.gameplayStop(); } catch (e) {}
+}
+function platAd(type) {   // 'reward' resolves true when the reward is earned; 'inter' resolves when the ad is over
+  return new Promise(res => {
+    if (!PLAT.ready || PLAT.busy) return res(false);
+    PLAT.busy = true; hush(true); let got = false, done = false;
+    const end = () => { if (done) return; done = true; PLAT.busy = false; PLAT.lastAd = performance.now(); hush(PLAT.ext); res(got); };
+    try {
+      if (PLAT.kind === 'ya') {
+        if (type === 'reward') PLAT.sdk.adv.showRewardedVideo({callbacks: {onRewarded: () => { got = true; }, onClose: end, onError: end}});
+        else PLAT.sdk.adv.showFullscreenAdv({callbacks: {onClose: end, onError: end, onOffline: end}});
+      } else PLAT.sdk.ad.requestAd(type === 'reward' ? 'rewarded' : 'midgame', {adStarted: () => {}, adFinished: () => { got = true; end(); }, adError: end});
+    } catch (e) { end(); }
+  });
+}
+function between(then) {   // a fullscreen ad at a natural pause between levels, not before level 3 and at most every 2.5 min
+  if (PLAT.ready && cur >= 3 && performance.now() - PLAT.lastAd > 150000) platAd('inter').then(then); else then();
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { if (ac) ac.suspend(); }); addEventListener('focus', () => { if (ac && !document.hidden) ac.resume(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play' && !paused) openPause(); if (ac) ac.suspend(); } else if (ac) ac.resume(); });
 
 /* ---------- insect, hive and nest models (drawn small, then pixelated) ---------- */
@@ -655,6 +700,7 @@ function openSettings(back) {
   settingsBack = back || (mode === 'title' ? 'titleScreen' : null); resetArmed = false; fillSettings(); show('settings'); $('sClose').focus();
 }
 function fillSettings() {
+  $('sLangL').parentElement.style.display = window.TIKHO_YA ? 'none' : '';
   $('setTitle').textContent = tr('settings'); $('sSoundL').textContent = tr('sSound'); $('sMusicL').textContent = tr('sMusic'); $('sLangL').textContent = tr('sLang');
   for (const [id, on] of [['sSoundOn', true], ['sSoundOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.sound === on); }
   for (const [id, on] of [['sMusicOn', true], ['sMusicOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.music === on); }
@@ -774,10 +820,12 @@ function fillEnd() {
   $('endHoney').textContent = tr('got', r.reward);
   $('endNext').textContent = r.won ? tr('next') : tr('retry'); $('endHive').textContent = tr('hive'); $('endMap').textContent = tr('back');
   $('endNext').hidden = r.won && cur === N;
+  $('endAd').hidden = !PLAT.ready || !r.reward || !!r.doubled; $('endAd').textContent = tr('adDouble', r.reward);
 }
-$('endNext').addEventListener('click', () => { if (!lastResult.won) return startLevel(cur); goMap(); if (cur < N && $('gift').hidden) openIntro(cur + 1); });
-$('endHive').addEventListener('click', () => openHive());
-$('endMap').addEventListener('click', () => goMap());
+$('endAd').addEventListener('click', () => { if (!lastResult || lastResult.doubled) return; platAd('reward').then(ok => { if (!ok || lastResult.doubled) return; lastResult.doubled = true; save.honey += lastResult.reward; persist(); fillEnd(); updateHud(); [0, 2, 4].forEach((k, i) => tone(SC[k], .1, .5, 'triangle', i * .1)); }); });
+$('endNext').addEventListener('click', () => between(() => { if (!lastResult.won) return startLevel(cur); goMap(); if (cur < N && $('gift').hidden) openIntro(cur + 1); }));
+$('endHive').addEventListener('click', () => between(() => openHive()));
+$('endMap').addEventListener('click', () => between(() => goMap()));
 
 /* queen's dance */
 function updateDance() {
@@ -994,14 +1042,15 @@ addEventListener('resize', resize);
 let last = performance.now(), danceShown = '';
 function frame(now) {
   const real = Math.min(.05, (now - last) / 1000); last = now;
-  const steps = Math.max(1, Math.round(simSpeed)); for (let i = 0; i < steps; i++) update(real * simSpeed / steps);
+  const steps = Math.max(1, Math.round(simSpeed)); if (!PLAT.busy && !PLAT.ext) for (let i = 0; i < steps; i++) update(real * simSpeed / steps);
+  const active = mode === 'play' && !paused && !document.hidden && !PLAT.busy && !PLAT.ext; if (active !== PLAT.playing) { PLAT.playing = active; platGameplay(active); }
   draw(); if (mode === 'play') { const key = `${Math.ceil(danceT)}|${Math.ceil(danceCd)}`; if (key !== danceShown) { danceShown = key; updateDance(); } }
   requestAnimationFrame(frame);
 }
-resize(); buildSprites(); applyLang(); goTitle();
+resize(); buildSprites(); applyLang(); goTitle(); initPlatform();
 requestAnimationFrame(frame);
 window.__bees = {
-  get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
+  plat: PLAT, get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
   send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y,
   sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const row = (list, y, k) => list.forEach((n, i) => spr(n, W * (i + 1) / (list.length + 1), y, k));
     row(['skep1', 'skep0', 'nest2', 'nest3', 'fort1', 'fort0', 'big1', 'flower3'], H * .3, 4); row(['bee1', 'wasp1', 'hornet1', 'queen1', 'scout1', 'nurse1', 'guard1', 'dancer1'], H * .72, 4); }
