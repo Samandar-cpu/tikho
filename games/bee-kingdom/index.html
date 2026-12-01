@@ -195,7 +195,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '2.1', N = 18;
+const VERSION = '2.2', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -606,6 +606,21 @@ function uiSkin() {
   for (const k in ICONS) { const c = pixCanvas([ICONS[k]], 8, 8); SPR['i-' + k] = c; st.setProperty('--i-' + k, `url(${c.toDataURL()})`); }
 }
 const HONEY = '<i class="ic ic-honey"></i>';
+const DIGITS = {0: ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'], 1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'], 2: ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
+  3: ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'], 4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], 5: ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  6: ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'], 7: ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'], 8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
+  9: ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'], '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'], '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....']};
+const NUMC = new Map();
+function numCanvas(str, fill, edge) {   // a number as a tiny outlined pixel picture, cached
+  const key = str + '|' + fill + '|' + edge; let c = NUMC.get(key); if (c) return c;
+  const ch = [...String(str).replace(/\u2212/g, '-')].filter(k => DIGITS[k]), w = ch.length * 6 + 1, h = 9;
+  c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), on = new Set();
+  ch.forEach((k, n) => DIGITS[k].forEach((r, j) => [...r].forEach((v, i) => { if (v === '#') on.add((1 + n * 6 + i) + ',' + (1 + j)); })));
+  if (edge) { x.fillStyle = edge; for (const q of on) { const [a, b] = q.split(',').map(Number); x.fillRect(a - 1, b - 1, 3, 3); } }
+  x.fillStyle = fill; for (const q of on) { const [a, b] = q.split(',').map(Number); x.fillRect(a, b, 1, 1); }
+  if (NUMC.size > 400) NUMC.clear(); NUMC.set(key, c); return c;
+}
+function pxNum(str, cx, cy, k, fill, edge) { const c = numCanvas(str, fill, edge), w = c.width * k, h = c.height * k; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h); ctx.restore(); return w; }
 const PF = size => `${size}px TikhoPixel, ui-monospace, monospace`;   // pixel font on the canvas: 16/32/48 stay crisp
 function pxPlate(x, y, w, h, fill, line, p) {   // a plate with a 1-pixel notch at each corner, outline p thick
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
@@ -621,13 +636,14 @@ function buildInsects() {
   for (const k in ACC) { const d = INS.bee, w = 15, h = d.body.length; SPR[k + '0'] = pixCanvas([d.A, d.body, ACC[k]], w, h); SPR[k + '1'] = pixCanvas([d.B, d.body, ACC[k]], w, h); }
 }
 function drawSkep(x, y, r, owner) {
-  const [fill, edge] = OWN[owner];
+  const [fill, edge] = owner === 1 ? ['#f3e4bd', '#b8954f'] : owner === 0 ? ['#e2dccd', '#a2977f'] : OWN[owner];   // straw-and-wax hives
   ctx.fillStyle = '#7a5a2a'; ctx.fillRect(x - r * 1.05, y + r * .62, r * 2.1, r * .2);
   ctx.beginPath(); ctx.moveTo(x - r, y + r * .62); ctx.bezierCurveTo(x - r * 1.05, y - r * .2, x - r * .6, y - r * 1.05, x, y - r * 1.05); ctx.bezierCurveTo(x + r * .6, y - r * 1.05, x + r * 1.05, y - r * .2, x + r, y + r * .62); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = edge; ctx.stroke();
   ctx.save(); ctx.clip(); ctx.strokeStyle = edge; ctx.globalAlpha = .55; ctx.lineWidth = 2;
   for (let k = 0; k < 6; k++) { const yy = y - r * .85 + k * r * .29; ctx.beginPath(); ctx.moveTo(x - r * 1.1, yy); ctx.quadraticCurveTo(x, yy + r * .1, x + r * 1.1, yy); ctx.stroke(); }
   ctx.restore(); ctx.fillStyle = '#3a2a12'; ctx.beginPath(); ctx.ellipse(x, y + r * .48, r * .24, r * .16, 0, Math.PI, 0); ctx.fill();
+  if (owner === 1) { ctx.fillStyle = '#f2b130'; ctx.beginPath(); ctx.ellipse(x + r * .42, y + r * .1, r * .13, r * .2, 0, 0, TAU); ctx.fill(); ctx.fillRect(x + r * .36, y - r * .3, r * .12, r * .35); }   // a honey drip
 }
 function drawNest(x, y, r, owner) {
   const stripe = owner === 3 ? '#6b3fa0' : '#9e2f26';
@@ -705,7 +721,24 @@ const decoName = (kind, i) => (kind === 'deco' ? 'deco' + (i % 3) : kind);
 /* ---------- screens ---------- */
 const OVERLAYS = ['titleScreen', 'intro', 'pause', 'end', 'hive', 'settings', 'gift'];
 function show(id) { OVERLAYS.forEach(o => $(o).hidden = o !== id); }
+const TRN = {t: 1, cells: null, B: 16};
+const sceneOf = m => (m === 'end' ? 'play' : m);
+function pixelSnap() {
+  if (RM || !cv.width) return;
+  try {
+    const B = Math.max(14, Math.round(Math.min(W, H) / 26)), cols = Math.ceil(W / B), rows = Math.ceil(H / B), sm = document.createElement('canvas'); sm.width = cols; sm.height = rows;
+    const sx = sm.getContext('2d'); sx.drawImage(cv, 0, 0, cols, rows); const d = sx.getImageData(0, 0, cols, rows).data, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    TRN.cells = []; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const o = (j * cols + i) * 4; TRN.cells.push({x: i * B, y: j * B, c: `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`, k: BY[(j & 3) * 4 + (i & 3)] / 16 * .7 + Math.random() * .3}); }
+    TRN.B = B; TRN.t = 0;
+  } catch (e) { TRN.t = 1; }
+}
+function drawTransition(dt) {   // ordered-dither dissolve of the previous screen's mosaic
+  if (TRN.t >= 1 || !TRN.cells) return; TRN.t = Math.min(1, TRN.t + dt / .45);
+  for (const c of TRN.cells) if (c.k > TRN.t) { ctx.fillStyle = c.c; ctx.fillRect(c.x, c.y, TRN.B, TRN.B); }
+  if (TRN.t >= 1) TRN.cells = null;
+}
 function setMode(m) {
+  if (sceneOf(m) !== sceneOf(mode)) pixelSnap();
   mode = m; paused = false;
   $('brand').hidden = m === 'title';
   $('btnPause').hidden = m !== 'play'; $('btnHive').hidden = m !== 'map';
@@ -983,7 +1016,7 @@ function drawMap() {
     ctx.fillStyle = 'rgba(40,30,10,.25)'; ctx.beginPath(); ctx.ellipse(p.x, sy + r * .8, r * .95, r * .32, 0, 0, TAU); ctx.fill();
     if (current) { ctx.strokeStyle = `rgba(255,248,232,${.5 + .4 * Math.sin(t * 4)})`; ctx.lineWidth = 5 * S; ctx.beginPath(); ctx.arc(p.x, sy, r + 7 * S + Math.sin(t * 4) * 2, 0, TAU); ctx.stroke(); }
     const mk = Math.max(2, Math.round(r / 11)); spr(!open ? 'm-lock' : LEVELS[i].boss ? (stars ? 'm-bossdone' : 'm-boss') : stars ? 'm-done' : 'm-open', p.x, sy, mk);
-    if (open) { ctx.fillStyle = '#2f2a1e'; ctx.font = PF(32); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, Math.round(p.x), Math.round(sy)); }
+    if (open) pxNum(String(n), p.x, sy, 2, '#2f2a1e', null);
     else spr('i-lock', p.x, sy, 3);
     if (LEVELS[i].boss) spr('crown', p.x, sy - r - 6 * S, PX());
     if (open) for (let k = 0; k < 3; k++) spr(k < stars ? 'i-star' : 'i-star0', p.x + (k - 1) * 18, sy + r + 12, 2);
@@ -1054,7 +1087,8 @@ function drawFeel() {
   for (const q of FX.pops) {
     const age = 1 - q.life, sc = age < .25 ? easeOutBack(age / .25) : 1, size = (q.big ? 48 : 32) * sc;
     ctx.globalAlpha = q.life < .4 ? q.life / .4 : 1; ctx.font = PF(Math.round(size));
-    const y = q.y - age * 26 * S; if (q.icon) { spr(q.icon, q.x, y, Math.max(1, Math.round(4 * sc))); continue; } ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,248,232,.95)'; ctx.strokeText(q.text, q.x, y); ctx.fillStyle = q.color; ctx.fillText(q.text, q.x, y);
+    const y = q.y - age * 26 * S; if (q.icon) { spr(q.icon, q.x, y, Math.max(1, Math.round(4 * sc))); continue; }
+    if (/^[+\u2212-]?\d+$/.test(q.text)) { pxNum(q.text, q.x, y, Math.max(1, Math.round(2 * sc)), q.color, '#fff8e8'); continue; } ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,248,232,.95)'; ctx.strokeText(q.text, q.x, y); ctx.fillStyle = q.color; ctx.fillText(q.text, q.x, y);
   }
   ctx.globalAlpha = 1;
   if (FX.vig > 0) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); g.addColorStop(0, 'rgba(158,47,38,0)'); g.addColorStop(1, `rgba(158,47,38,${.38 * FX.vig})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -1074,12 +1108,11 @@ function drawNode(n) {
   ctx.restore();
   if (n.flash) { ctx.globalAlpha = n.flash * .55; ctx.fillStyle = '#fffbea'; ctx.beginPath(); ctx.arc(n.x, n.y, r * 1.1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   const onFlower = n.type === 'f' || n.type === 'F', labelY = onFlower ? n.y + 1 : n.y + r * .95, txt = String(Math.floor(n.units));
-  ctx.font = PF(32); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const lx = Math.round(n.x), ly = Math.round(labelY);
-  if (!onFlower) { const w = Math.max(40, ctx.measureText(txt).width + 14); pxPlate(lx - w / 2, ly - 15, w, 30, '#fff8e8', OWN[n.owner][1], 3); ctx.fillStyle = '#2f2a1e'; }
-  else if (n.owner === 0) { ctx.lineWidth = 4; ctx.strokeStyle = '#fff8e8'; ctx.strokeText(txt, lx, ly); ctx.fillStyle = '#2f2a1e'; }   // dark on the white neutral flowers
-  else { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(35,29,18,.75)'; ctx.strokeText(txt, lx, ly); ctx.fillStyle = '#fff'; }
-  ctx.fillText(txt, lx, ly);
+  const lx = Math.round(n.x), ly = Math.round(labelY), nw = numCanvas(txt, '#2f2a1e', null).width * 2;
+  if (!onFlower) { const w = Math.max(34, nw + 10); pxPlate(lx - w / 2, ly - 12, w, 24, '#fff8e8', OWN[n.owner][1], 3); pxNum(txt, lx, ly, 2, '#2f2a1e', null); }
+  else if (n.owner === 0) pxNum(txt, lx, ly, 2, '#2f2a1e', '#fff8e8');   // dark on the white neutral flowers
+  else pxNum(txt, lx, ly, 2, '#ffffff', '#3a2a14');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (n.type === 't') { ctx.font = PF(16); const fx0 = Math.round(n.x + 30 * S), fy0 = Math.round(labelY - 18 * S); ctx.lineWidth = 4; ctx.strokeStyle = '#fff8e8'; ctx.strokeText('×2', fx0, fy0); ctx.fillStyle = '#5b3c22'; ctx.fillText('×2', fx0, fy0); }
 }
 function drawSwarm(s) {
@@ -1137,20 +1170,40 @@ function hiveLayout() {
   if (card.width && !$('hive').hidden) { if (W >= 820) x1 = Math.floor(card.left / p) - 6; else y1 = Math.floor(card.top / p) - 2; }
   if (y1 - y0 < 96) y0 = Math.max(2, y1 - 96);
   HV.R = {x0, y0, x1, y1};
-  const sw = Math.min(x1 - x0, 520), sh = Math.min(y1 - y0, 320), cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2);   // one compact interior, never spread to the corners
+  const sw = Math.min(x1 - x0 - 16, 540), sh = Math.min(y1 - y0 - 8, 330), cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2);
   const R = {x0: cx - (sw >> 1), x1: cx + (sw >> 1), y0: Math.max(y0, cy - (sh >> 1)), w: sw, h: sh, cx}; R.y1 = R.y0 + sh;
-  HV.stage = R; const g = HV.g = sw >= 300 && sh >= 200 ? 1.3 : 1;   // a roomy stage gets bigger, more detailed workplaces
+  HV.stage = R; const g = HV.g = sw >= 300 && sh >= 200 ? 1.3 : 1;
+  // rooms inside a pale wax shell: guard room over the nursery on the left, the throne hall in the middle, the store over the dance hall on the right
+  const T = 6, ti = 5, dome = Math.round(12 * g), ix0 = R.x0 + T, ix1 = R.x1 - T, iy0 = R.y0 + T + dome, iy1 = R.y1 - T;
+  const iw = ix1 - ix0, xL = ix0 + Math.round(iw * .29), xR = ix1 - Math.round(iw * .29), yM = iy0 + Math.round((iy1 - iy0) * .5);
+  const rooms = HV.rooms = {guard: {x0: ix0, y0: iy0, x1: xL, y1: yM}, nursery: {x0: ix0, y0: yM + ti, x1: xL, y1: iy1}, throne: {x0: xL + ti, y0: iy0, x1: xR, y1: iy1},
+    store: {x0: xR + ti, y0: iy0, x1: ix1, y1: yM}, dance: {x0: xR + ti, y0: yM + ti, x1: ix1, y1: iy1}};
+  const dh = Math.max(20, Math.min(26, Math.round((yM - iy0) * .6)));
+  HV.doors = {'guard-throne': {x: xL + (ti >> 1), y: yM - (dh >> 1)}, 'nursery-throne': {x: xL + (ti >> 1), y: iy1 - (dh >> 1)},
+    'store-throne': {x: xR + (ti >> 1), y: yM - (dh >> 1)}, 'dance-throne': {x: xR + (ti >> 1), y: iy1 - (dh >> 1)},
+    'guard-nursery': {x: ix0 + 14, y: yM + (ti >> 1)}, 'store-dance': {x: ix1 - 14, y: yM + (ti >> 1)}};
+  HV.geo = {T, ti, dome, ix0, ix1, iy0, iy1, xL, xR, yM, dh};
+  const Rg = rooms.guard, Rn = rooms.nursery, Rt = rooms.throne, Rs = rooms.store, Rd = rooms.dance;
   HV.L = {
-    throne: {x: R.cx, y: Math.round(clamp(R.y0 + R.h * .58, R.y0 + 46 * g, R.y1 - 30))},
-    door: {x: R.x0 + Math.round(18 * g), y: R.y0 + Math.round(18 * g), r: Math.round(11 * g)},
-    ledge: {x0: R.x0 + 4, x1: R.x0 + Math.round(Math.min(100 * g, R.w * .36)), y: R.y0 + Math.round(52 * g)},
-    brood: {x: R.x0 + Math.round(Math.max(34 * g, R.w * .2)), y: R.y1 - 16},
-    dance: {x: R.x1 - Math.round(Math.max(30 * g, R.w * .2)), y: R.y1 - 12},
-    jars: {x: R.x1 - Math.round(30 * g) - (g > 1 ? 18 : 0), y: R.y0 + 12}
+    throne: {x: Math.round((Rt.x0 + Rt.x1) / 2), y: Rt.y1 - Math.round(14 * g)},
+    door: {x: R.x0 + (T >> 1), y: yM - Math.round(dh * .5), r: Math.max(6, Math.round(dh * .38))},
+    ledge: {x0: Rg.x0 + 26, x1: Rg.x1 - 4, y: Rg.y1},
+    brood: {x: Math.round((Rn.x0 + Rn.x1) / 2), y: Rn.y1 - 12},
+    dance: {x: Math.round((Rd.x0 + Rd.x1) / 2), y: Rd.y1 - 3},
+    jars: {x: Rs.x0 + 6, y: Rs.y0 + 6}
   };
-  HV.L.lamps = [.3, .5, .7].concat(sw > 400 ? [.88] : []).map((f, k) => ({x: Math.round(R.x0 + R.w * f), y: R.y0 + 6 + (k & 1) * 10}));
+  HV.L.lamps = [.22, .5, .78].map((f, k) => ({x: Math.round(Rt.x0 + (Rt.x1 - Rt.x0) * f), y: Rt.y0 + 6 + (k & 1) * 8}));
+  HV.L.hammock = Rs.y1 - Rs.y0 > 60 && Rs.x1 - Rs.x0 > 70 ? {x: Math.round(Rs.x0 + (Rs.x1 - Rs.x0) * .6), y: Rs.y1 - 18} : null;
   HV.bg = hiveBackground(); hiveBees(true);
 }
+function roomAt(x, y) { for (const k in HV.rooms) { const r = HV.rooms[k]; if (x >= r.x0 - 1 && x <= r.x1 + 1 && y >= r.y0 - 2 && y <= r.y1 + 4) return k; } return null; }
+function doorBetween(a, b) { return HV.doors[a + '-' + b] || HV.doors[b + '-' + a]; }
+function hiveRoute(x0, y0, x1, y1) {   // rooms connect through the throne hall, side rooms also through a hatch
+  const a = roomAt(x0, y0), b = roomAt(x1, y1); if (!a || !b || a === b) return [];
+  const d = doorBetween(a, b); if (d) return [d];
+  return [doorBetween(a, 'throne'), doorBetween('throne', b)].filter(Boolean);
+}
+function inRoom(k, mx, my) { const r = HV.rooms[k], w = Math.max(2, r.x1 - r.x0 - 2 * mx), h = Math.max(2, r.y1 - r.y0 - my - 2); return {x: Math.round(r.x0 + mx + Math.random() * w), y: Math.round(r.y0 + my + Math.random() * h)}; }
 const HEX = ['....dd....', '..dffffd..', 'dffffffffd', 'dffffffffd', 'dffffffffd', 'dffffffffd', 'dffffffffd', 'dffffffffd', 'lffffffffl', '..lffffl..', '....ll....'];
 const POLLEN = ['#f08a24', '#f4c430', '#d9483b', '#8e5bc4', '#e8e070'];
 function hiveCell(x, X, Y, kind, rnd) {   // one hexagonal comb cell interior at top-left X,Y; the walls are the wall colour around it
@@ -1171,111 +1224,107 @@ const VASE = ['..M.M..', '.MmMmM.', '..MgM..', '...L...', '..zLz..', '.zxxxz.', 
 const LAMP = ['...zzz...', '..zQQQz..', '.zzzzzzz.', '.zYyyyYz.', '.zyWWyyz.', '.zyWWyyz.', '.zyyyyyz.', '.zYyyyYz.', '.zzzzzzz.', '...zzz...'];
 function pxArt(x, X, Y, rows) { rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.' && PAL[ch]) hpx(x, X + i, Y + j, 1, 1, PAL[ch]); })); }
 function hiveBackground() {
-  const c = document.createElement('canvas'); c.width = HV.bw; c.height = HV.bh; const x = c.getContext('2d'), L = HV.L, rnd = mulberry(11);
-  hpx(x, 0, 0, c.width, c.height, '#9c5f16');
-  const St0 = HV.stage, drips = [];
-  for (let row = 0, Y = -6; Y < c.height + 9; row++, Y += 9) for (let X = (row & 1 ? 6 : 0) - 12; X < c.width + 12; X += 12) {
-    const v = rnd(), inStage = X > St0.x0 && X < St0.x1 - 10 && Y > St0.y0 && Y < St0.y1 - 10;
-    const kind = inStage && v < .025 ? 'sleep' : v < .45 ? 'empty' : v < .78 ? 'honey' : 'capped';
-    hiveCell(x, X, Y, kind, rnd);
-    if (kind === 'honey' && rnd() < .12) drips.push([X + 4 + Math.floor(rnd() * 3), Y + 10]);
+  const c = document.createElement('canvas'); c.width = HV.bw; c.height = HV.bh; const x = c.getContext('2d'), L = HV.L, G = HV.geo, St = HV.stage, gg = HV.g, rnd = mulberry(11);
+  // outside: sky and meadow
+  const skyH = Math.round(c.height * .72);
+  [['#bfe6ff', 0], ['#cdecff', .35], ['#dcf2ff', .6], ['#e8f7ff', .85]].forEach(([col, f], i, arr) => hpx(x, 0, Math.round(skyH * f), c.width, Math.round(skyH * ((arr[i + 1] ? arr[i + 1][1] : 1) - f)) + 1, col));
+  hpx(x, 0, skyH, c.width, c.height - skyH, '#86c25a'); hpx(x, 0, skyH, c.width, 2, '#a6d672');
+  for (let k = 0; k < c.width; k += 3 + Math.floor(rnd() * 5)) { const gy = skyH + 4 + Math.floor(rnd() * (c.height - skyH - 6)); hpx(x, k, gy, 1, 2, '#5f9e3e'); hpx(x, k + 1, gy - 1, 1, 2, '#6fb04a'); if (rnd() < .12) hpx(x, k, gy - 2, 2, 2, ['#fff6f0', '#ffd96b', '#f6a5c8'][Math.floor(rnd() * 3)]); }
+  for (let k = 0; k < 4; k++) { const cx0 = Math.floor(rnd() * c.width), cy0 = 6 + Math.floor(rnd() * skyH * .4); hpx(x, cx0, cy0, 18, 4, '#ffffff'); hpx(x, cx0 + 4, cy0 - 3, 10, 3, '#ffffff'); hpx(x, cx0 + 2, cy0 + 4, 14, 1, '#e4f2fb'); }
+  // the hive body: pale beeswax with a rounded top, standing on the meadow
+  const top = St.y0, rad = Math.min(40, Math.round(St.w * .16));
+  for (let yy = top; yy < St.y1; yy++) {
+    let ins = 0; if (yy - top < rad) { const dy = rad - (yy - top); ins = Math.round(rad - Math.sqrt(Math.max(0, rad * rad - dy * dy))); }
+    hpx(x, St.x0 + ins - 1, yy, St.w - 2 * ins + 2, 1, '#8a7550'); hpx(x, St.x0 + ins, yy, St.w - 2 * ins, 1, '#ecdcb4');
+    hpx(x, St.x0 + ins, yy, 2, 1, '#fbf3dc'); hpx(x, St.x1 - ins - 2, yy, 2, 1, '#d2bd8f');
+  }
+  hpx(x, St.x0 + rad, top, St.w - 2 * rad, 2, '#fbf3dc');
+  hpx(x, St.x0 - 6, St.y1, St.w + 12, 3, '#c9b385'); hpx(x, St.x0 - 6, St.y1 + 3, St.w + 12, 1, '#8a7550');   // footing
+  for (let k = 0; k < St.w * St.h / 60; k++) { const sx = St.x0 + 4 + Math.floor(rnd() * (St.w - 8)), sy = St.y0 + rad / 2 + Math.floor(rnd() * (St.h - rad / 2 - 4)); hpx(x, sx, sy, 1, 1, rnd() < .5 ? '#e0cea2' : '#f6ecd0'); }
+  for (let k = St.x0 + 6; k < St.x1 - 6; k += 7 + Math.floor(rnd() * 6)) { const n = 2 + Math.floor(rnd() * 4); hpx(x, k, St.y1 - 2, 2, n, '#ecdcb4'); hpx(x, k, St.y1 - 2 + n, 2, 1, '#d2bd8f'); }
+  // rooms: honeycomb inside, shadowed under the ceiling, a lit lip on each floor
+  const drips = [];
+  for (const k in HV.rooms) {
+    const r = HV.rooms[k]; x.save(); x.beginPath(); x.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); x.clip();
+    hpx(x, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, '#8c5414');
+    for (let row = 0, Y = r.y0 - 6; Y < r.y1 + 9; row++, Y += 9) for (let X = r.x0 + (row & 1 ? 6 : 0) - 12; X < r.x1 + 12; X += 12) {
+      const v = rnd(), kind = v < .025 ? 'sleep' : k === 'store' && v < .22 && Y < r.y0 + (r.y1 - r.y0) * .5 && X < r.x0 + (r.x1 - r.x0) * .7 ? 'pollen' : v < .45 ? 'empty' : v < .78 ? 'honey' : 'capped';
+      hiveCell(x, X, Y, kind, rnd); if (kind === 'honey' && rnd() < .1 && Y + 14 < r.y1 - 6) drips.push([X + 4 + Math.floor(rnd() * 3), Y + 10]);
+    }
+    x.fillStyle = 'rgba(60,30,0,.35)'; x.fillRect(r.x0, r.y0, r.x1 - r.x0, 3); x.fillStyle = 'rgba(60,30,0,.18)'; x.fillRect(r.x0, r.y0 + 3, r.x1 - r.x0, 3); x.fillRect(r.x0, r.y0, 2, r.y1 - r.y0); x.fillRect(r.x1 - 2, r.y0, 2, r.y1 - r.y0);
+    x.restore();
+    hpx(x, r.x0 - 1, r.y0 - 1, r.x1 - r.x0 + 2, 1, '#8a7550'); hpx(x, r.x0 - 1, r.y0, 1, r.y1 - r.y0, '#8a7550'); hpx(x, r.x1, r.y0, 1, r.y1 - r.y0, '#d2bd8f');
+    hpx(x, r.x0, r.y1, r.x1 - r.x0, 1, '#fbf3dc'); hpx(x, r.x0, r.y1 + 1, r.x1 - r.x0, 1, '#d2bd8f');
   }
   for (const [dx, dy] of drips) { const n = 2 + Math.floor(rnd() * 3); hpx(x, dx, dy, 1, n, '#e9a82a'); hpx(x, dx - 1, dy + n, 3, 2, '#f0b434'); hpx(x, dx, dy + n, 1, 1, '#ffe08a'); }
   HV.drips = drips;
-  const St = HV.stage, gg = HV.g;
-  x.fillStyle = 'rgba(50,25,0,.18)'; x.fillRect(0, 0, c.width, 3); x.fillRect(0, c.height - 3, c.width, 3); x.fillRect(0, 0, 3, c.height); x.fillRect(c.width - 3, 0, 3, c.height);
-  // wax floor along the bottom of the stage
-  hpx(x, St.x0 - 6, St.y1 + 4, St.w + 12, 2, '#f0c060'); hpx(x, St.x0 - 6, St.y1 + 6, St.w + 12, 3, '#b07020'); hpx(x, St.x0 - 6, St.y1 + 9, St.w + 12, 1, '#5a3a10');
-  for (let k = St.x0; k < St.x1; k += 14) hpx(x, k, St.y1 + 6, 1, 3, '#9a5e18');
-  // red carpet from the throne down to the floor, wax columns either side
-  const Tt = L.throne, cw = Math.round(9 * gg);
-  hpx(x, Tt.x - cw - 1, Tt.y + 12, 2 * cw + 2, St.y1 + 4 - Tt.y - 12, '#5a1a12'); hpx(x, Tt.x - cw, Tt.y + 12, 2 * cw, St.y1 + 4 - Tt.y - 12, '#b83a2a');
-  hpx(x, Tt.x - cw + 1, Tt.y + 12, 1, St.y1 + 4 - Tt.y - 12, '#ffd23a'); hpx(x, Tt.x + cw - 2, Tt.y + 12, 1, St.y1 + 4 - Tt.y - 12, '#ffd23a');
-  for (let k = Tt.y + 16; k < St.y1 + 2; k += 6) hpx(x, Tt.x - 1, k, 2, 2, '#e05a4a');
-  [-1, 1].forEach(sd => { const px0 = Tt.x + sd * Math.round(40 * gg) - 4, top = Math.max(St.y0 + 4, Tt.y - Math.round(48 * gg));
-    hpx(x, px0 - 1, top, 10, St.y1 + 4 - top, '#7a4a12'); hpx(x, px0, top, 8, St.y1 + 4 - top, '#e4a845'); hpx(x, px0 + 1, top, 2, St.y1 + 4 - top, '#f6cc72'); hpx(x, px0 + 6, top, 1, St.y1 + 4 - top, '#b87a22');
-    hpx(x, px0 - 3, top - 3, 14, 3, '#f0c060'); hpx(x, px0 - 3, top, 14, 1, '#7a4a12');
-    for (let k = 0; k < 3; k++) { const dx = px0 + 1 + k * 3, n = 3 + ((k * 5 + sd) & 3); hpx(x, dx, top + 1, 2, n, '#f6cc72'); } });
-  // pollen store under the jars, sacks of pollen by the entrance
-  const Jp = L.jars; [[0, 16], [12, 16], [24, 16], [6, 25], [18, 25]].forEach(([dx, dy]) => hiveCell(x, Jp.x + dx - 2, Jp.y + dy, 'pollen', rnd));
-  const Dd = L.door; [[0, '#f08a24'], [7, '#f4c430'], [14, '#d9483b']].forEach(([dx, col]) => { const bx = Dd.x - Dd.r - 2 + dx, by = Dd.y + Dd.r + 6 + 12; ['.zzz.', 'zcccz', 'zcccz', 'zccWz', '.zzz.'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, bx + i, by + j, 1, 1, ch === 'c' ? col : PAL[ch]); })); });
-  // a big honey pot
-  if (St.w > 220) { const vx = Math.round(St.x0 + St.w * .62 + 34 * gg), vy = Math.round(St.y0 + St.h * .5);
-    pxArt(x, vx, vy, POT); hpx(x, vx + 4, vy - 3, 2, 4, '#f0b434'); hpx(x, vx + 3, vy - 4, 4, 1, '#e9a82a'); HV.L.pot = {x: vx + 11, y: vy}; }
-  // props that fill the room: wax icicles, flower vases on the dais, a niche of capped honey, a leaf hammock
-  for (let k = St.x0 + 4; k < St.x1 - 4; k += 5 + ((k * 7) % 5)) { const n = 2 + ((k * 13) % 7); hpx(x, k, St.y0 - 8, 2, n, '#e8b050'); hpx(x, k, St.y0 - 8 + n, 1, 1, '#f6cc72'); }
-  const dwv = Math.round(28 * gg); pxArt(x, Tt.x - dwv - 2, Tt.y - 12, VASE); pxArt(x, Tt.x + dwv - 6, Tt.y - 12, VASE);
-  if (St.w > 300) {
-    const nx = Math.round(St.x0 + St.w * .8), ny = Math.round(St.y0 + St.h * .42), nw = 42, nh = 34;
-    hpx(x, nx - 2, ny - 2, nw + 4, nh + 4, '#5a3a10'); hpx(x, nx, ny, nw, nh, '#7a4a12');
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) hiveCell(x, nx + 2 + i * 12 + (j & 1 ? 6 : 0) - (j & 1 ? 6 : 0), ny + 2 + j * 9 - 1, 'capped', rnd);
-    hpx(x, nx - 4, ny - 5, nw + 8, 3, '#f0c060'); hpx(x, nx - 4, ny - 2, nw + 8, 1, '#5a3a10');
-    // wax stairs from the floor up to the guards' ledge
-    const Lg = L.ledge, steps = Math.max(3, Math.floor((St.y1 + 4 - Lg.y) / 10));
-    for (let k = 0; k < steps; k++) { const sx0 = Lg.x0 + 6 + k * 9, sy0 = Lg.y + 6 + k * 10; if (sy0 > St.y1) break; hpx(x, sx0, sy0, 16, 2, '#f0c060'); hpx(x, sx0, sy0 + 2, 16, 2, '#b07020'); hpx(x, sx0, sy0 + 4, 16, 1, '#5a3a10'); }
-    // a second shelf of jars, a pile of pollen sacks by the brood, little pots by the dance floor
-    const s2x = Math.round(St.x0 + St.w * .66), s2y = Math.round(St.y0 + St.h * .74);
-    hpx(x, s2x - 2, s2y + 10, 40, 2, '#b07020'); hpx(x, s2x - 2, s2y + 12, 40, 1, '#5a3a10');
-    for (let k = 0; k < 4; k++) pxArt(x, s2x + k * 9, s2y + 3, ['.zzzz.', 'zQQQQz', k & 1 ? 'zWddDz' : 'zWyyyz', k & 1 ? 'zddDDz' : 'zyyyYz', k & 1 ? 'zdDDDz' : 'zyyYYz', '.zzzz.'].map(r => r.replace(/d/g, 'N').replace(/D/g, 'n')));
-    const Bp = L.brood; [[-40, 8, '#f08a24'], [-33, 8, '#f4c430'], [-37, 2, '#d9483b']].forEach(([dx, dy, col]) => pxArt(x, Bp.x + dx, Bp.y + dy - 4, ['.zzz.', 'zcccz', 'zcccz', 'zccWz', '.zzz.'].map(r => r).map(r => r.replace(/c/g, col === '#f08a24' ? 'N' : col === '#f4c430' ? 'y' : 'c'))));
-    const Fp = L.dance; pxArt(x, Fp.x + Math.round(30 * gg), Fp.y - 9, ['..zzzz..', '.zQQQQz.', 'zyyyyyYz', 'zyWyyyYz', 'zyyyyYYz', '.zYYYYz.', '..zzzz..']);
-    const hx = Math.round(St.x0 + St.w * .3), hy = Math.round(St.y0 + St.h * .55); HV.L.hammock = {x: hx, y: hy};
-    hpx(x, hx - 26, hy - 18, 1, 14, '#5a3a10'); hpx(x, hx + 26, hy - 18, 1, 14, '#5a3a10');
-    for (let i = -24; i <= 24; i++) { const yy = hy - 4 + Math.round(6 * (1 - (i / 24) ** 2)); hpx(x, hx + i, yy, 1, 2, '#4f9a3a'); hpx(x, hx + i, yy + 2, 1, 1, '#2f6b2a'); if (i % 6 === 0) hpx(x, hx + i, yy, 1, 1, '#8fd46a'); }
+  // doorways: arched openings through the walls, hatches with ladders between stacked rooms
+  for (const k in HV.doors) {
+    const d = HV.doors[k];
+    if (k.endsWith('throne')) { const top = d.y - (G.dh >> 1); for (let yy = top; yy < d.y + (G.dh >> 1); yy++) { const ar = yy - top < 3 ? 3 - (yy - top) : 0; hpx(x, d.x - (G.ti >> 1) - 1 + ar, yy, G.ti + 2 - 2 * ar, 1, '#6e3f0e'); } hpx(x, d.x - (G.ti >> 1) - 1, d.y + (G.dh >> 1), G.ti + 2, 1, '#fbf3dc'); }
+    else { hpx(x, d.x - 8, d.y - 3, 16, G.ti + 1, '#6e3f0e'); for (let yy = d.y - 3; yy < d.y + 14; yy += 3) hpx(x, d.x - 5, yy, 10, 1, '#c9a060'); hpx(x, d.x - 6, d.y - 3, 1, 17, '#a07a40'); hpx(x, d.x + 5, d.y - 3, 1, 17, '#a07a40'); }
   }
-  // entrance: a round hole with the meadow outside
+  // guard room: the entrance through the outer wall, a landing board outside, a shield, pollen sacks
   const D = L.door;
-  for (let j = -D.r - 2; j <= D.r + 2; j++) for (let i = -D.r - 2; i <= D.r + 2; i++) {
-    const d = Math.hypot(i, j); if (d > D.r + 2) continue;
-    const col = d > D.r + 1 ? '#6b4410' : d > D.r - 1 ? '#e0a040' : j > 4 ? '#6cbf4a' : j > 2 ? '#8fd46a' : j < -6 ? '#8fd0ff' : '#bfe8ff';
-    hpx(x, D.x + i, D.y + j, 1, 1, col);
-  }
-  hpx(x, D.x + 3, D.y - 6, 3, 3, '#fff3a0'); hpx(x, D.x - 6, D.y - 3, 4, 1, '#ffffff'); hpx(x, D.x - 5, D.y - 4, 2, 1, '#ffffff');
-  hpx(x, D.x - D.r - 3, D.y + D.r + 2, D.r * 2 + 18, 3, '#e8b050'); hpx(x, D.x - D.r - 3, D.y + D.r + 5, D.r * 2 + 18, 1, '#8a5a1c');   // landing board
-  // guards' ledge with a shield on the wall
-  const G = L.ledge; hpx(x, G.x0, G.y, G.x1 - G.x0, 2, '#f0c060'); hpx(x, G.x0, G.y + 2, G.x1 - G.x0, 2, '#b07020'); hpx(x, G.x0, G.y + 4, G.x1 - G.x0, 1, '#5a3a10');
-  const sx = G.x1 - 8, sy = G.y - 22;
-  ['.zzzzz.', 'zgGGGgz', 'zGCCCGz', 'zGCYCGz', 'zGCCCGz', '.zGGGz.', '..zzz..'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, sx + i, sy + j, 1, 1, PAL[ch]); }));
-  // brood: eggs and larvae in a patch of cells
-  const B = L.brood;
-  [[-17, -9, 'larva'], [-5, -9, 'egg'], [7, -9, 'larva'], [-11, 0, 'egg'], [1, 0, 'larva'], [-23, 0, 'larva'], [13, 0, 'egg']].concat(HV.g > 1 ? [[-29, -9, 'egg'], [19, -9, 'larva'], [-23, -18, 'larva'], [-11, -18, 'egg'], [1, -18, 'larva'], [13, -18, 'capped']] : []).forEach(([dx, dy, k]) => hiveCell(x, B.x + dx, B.y + dy, k, rnd));
-  // dance floor: a polished patch with the figure-eight path
-  const F = L.dance;
-  const fr = Math.round(26 * HV.g);
-  for (let j = -4; j <= 4; j++) for (let i = -fr; i <= fr; i++) { if ((i / fr) ** 2 + (j / 4.6) ** 2 > 1) continue; hpx(x, F.x + i, F.y + j, 1, 1, j < -2 ? '#ffe08a' : j > 2 ? '#c98a12' : '#f2c45a'); }
-  for (let u = 0; u < 6.28; u += .22) hpx(x, F.x + Math.round(18 * Math.sin(u)), F.y - 1 + Math.round(2.6 * Math.sin(2 * u)), 1, 1, '#a86d00');
-  // honey jars on a shelf
-  const J = L.jars, nj = HV.g > 1 ? 5 : 3; hpx(x, J.x - 2, J.y + 10, nj * 9 + 3, 2, '#b07020'); hpx(x, J.x - 2, J.y + 12, nj * 9 + 3, 1, '#5a3a10');
-  for (let k = 0; k < nj; k++) ['.zzzz.', 'zQQQQz', 'zWyyyz', 'zyyyYz', 'zyyYYz', 'zyYYYz', '.zzzz.'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, J.x + k * 9 + i, J.y + 3 + j, 1, 1, PAL[ch]); }));
-  // the throne: royal cell behind, gold dais, red cushion
-  const T = L.throne;
-  const g = HV.g, th = Math.round(34 * g);
-  for (let j = 0; j < th; j++) { const w = Math.round((9 + 4 * Math.sin(j / (th - 1) * Math.PI)) * g - (j < 5 ? (5 - j) : 0)); hpx(x, T.x - w - 1, T.y - th + j, 2 * w + 2, 1, '#7a4a12'); hpx(x, T.x - w, T.y - th + j, 2 * w, 1, j % 4 === 1 ? '#d9963a' : '#e8aa4a'); }
-  for (let j = 4; j < th - 2; j += 5) hpx(x, T.x - 4 + (j % 3), T.y - th + j, 2, 1, '#c27d1d');
-  [[-Math.round(22 * g), '#6a3fc1'], [Math.round(18 * g), '#6a3fc1']].forEach(([dx, c0]) => { hpx(x, T.x + dx, T.y - 30, 4, 12, c0); hpx(x, T.x + dx + 1, T.y - 18, 2, 2, c0); hpx(x, T.x + dx, T.y - 30, 4, 1, '#ffd23a'); hpx(x, T.x + dx + 1, T.y - 26, 2, 2, '#ffd23a'); });
+  for (let j = -D.r; j <= D.r; j++) for (let i = -D.r - 3; i <= D.r + 3; i++) { const dd = Math.hypot(i * .8, j); if (dd > D.r) continue; hpx(x, D.x + i, D.y + j, 1, 1, dd > D.r - 1.2 ? '#8a7550' : j > 2 ? '#86c25a' : '#cdecff'); }
+  hpx(x, St.x0 - 16, D.y + D.r + 1, 18, 2, '#e8c070'); hpx(x, St.x0 - 16, D.y + D.r + 3, 18, 1, '#8a5a1c'); hpx(x, St.x0 - 14, D.y + D.r + 4, 2, 4, '#8a5a1c');
+  const Rg = HV.rooms.guard;
+  pxArt(x, Rg.x1 - 14, Rg.y0 + 8, ['.zzzzz.', 'zgGGGgz', 'zGCCCGz', 'zGCYCGz', 'zGCCCGz', '.zGGGz.', '..zzz..']);
+  [[0, 'N'], [6, 'y'], [12, 'c']].forEach(([dx, ch]) => pxArt(x, Rg.x0 + 4 + dx, Rg.y1 - 5, ['.zzz.', `z${ch}${ch}${ch}z`, `z${ch}${ch}Wz`, '.zzz.']));
+  // guard room: a rack of spears beside the shield
+  const rkx = Rg.x1 - 34, rky = Rg.y0 + 6; if (rkx > Rg.x0 + 30 && Rg.y1 - Rg.y0 > 44) { hpx(x, rkx - 2, rky + 16, 16, 2, '#8a5a1c'); for (let k = 0; k < 3; k++) { hpx(x, rkx + k * 5, rky + 2, 1, 18, '#8a5a2b'); hpx(x, rkx + k * 5 - 1, rky, 3, 2, '#dfe4ea'); hpx(x, rkx + k * 5, rky - 1, 1, 1, '#ffffff'); } }
+  // nursery: jars of royal jelly on a little shelf
+  const Rn0 = HV.rooms.nursery; if (Rn0.y1 - Rn0.y0 > 50) { const jx = Rn0.x0 + 8, jy = Rn0.y0 + 8; hpx(x, jx - 2, jy + 8, 26, 2, '#c9a060'); hpx(x, jx - 2, jy + 10, 26, 1, '#6e4a1c'); for (let k = 0; k < 3; k++) pxArt(x, jx + k * 8, jy + 1, ['.zzz.', 'zxxxz', 'zxWxz', 'zxxxz', '.zzz.', '.....', '.....'].slice(0, 5).map(r => r.replace(/x/g, 'X'))); }
+  // nursery: eggs and larvae in a patch of cells
+  const B = L.brood, Rn = HV.rooms.nursery;
+  x.save(); x.beginPath(); x.rect(Rn.x0, Rn.y0, Rn.x1 - Rn.x0, Rn.y1 - Rn.y0); x.clip();
+  [[-17, -9, 'larva'], [-5, -9, 'egg'], [7, -9, 'larva'], [-11, 0, 'egg'], [1, 0, 'larva'], [-23, 0, 'larva'], [13, 0, 'egg'], [-11, -18, 'larva'], [1, -18, 'egg']].forEach(([dx, dy, k]) => hiveCell(x, B.x + dx, B.y + dy, k, rnd));
+  x.restore();
+  // throne hall: carpet along the floor, columns, royal cell, gold dais, cushion, banners, vases, icicles under the ceiling
+  const Rt = HV.rooms.throne, Tt = L.throne, g = gg;
+  hpx(x, Rt.x0 + 2, Rt.y1 - 3, Rt.x1 - Rt.x0 - 4, 3, '#b83a2a'); hpx(x, Rt.x0 + 2, Rt.y1 - 3, Rt.x1 - Rt.x0 - 4, 1, '#ffd23a'); for (let k = Rt.x0 + 6; k < Rt.x1 - 4; k += 6) hpx(x, k, Rt.y1 - 2, 2, 1, '#e05a4a');
+  [-1, 1].forEach(sd => { const px0 = Tt.x + sd * Math.round(40 * g) - 4, tp = Rt.y0 + 4;
+    hpx(x, px0 - 1, tp, 10, Rt.y1 - 3 - tp, '#8a7550'); hpx(x, px0, tp, 8, Rt.y1 - 3 - tp, '#ecdcb4'); hpx(x, px0 + 1, tp, 2, Rt.y1 - 3 - tp, '#fbf3dc'); hpx(x, px0 + 6, tp, 1, Rt.y1 - 3 - tp, '#d2bd8f');
+    hpx(x, px0 - 3, tp - 3, 14, 3, '#fbf3dc'); hpx(x, px0 - 3, tp, 14, 1, '#8a7550'); hpx(x, px0 - 3, Rt.y1 - 6, 14, 3, '#d2bd8f'); });
+  const th = Math.round(34 * g);
+  for (let j = 0; j < th; j++) { const w = Math.round((9 + 4 * Math.sin(j / (th - 1) * Math.PI)) * g - (j < 5 ? (5 - j) : 0)); hpx(x, Tt.x - w - 1, Tt.y - th + j, 2 * w + 2, 1, '#7a4a12'); hpx(x, Tt.x - w, Tt.y - th + j, 2 * w, 1, j % 4 === 1 ? '#d9963a' : '#e8aa4a'); }
+  for (let j = 4; j < th - 2; j += 5) hpx(x, Tt.x - 4 + (j % 3), Tt.y - th + j, 2, 1, '#c27d1d');
+  [-Math.round(22 * g), Math.round(18 * g)].forEach(dx => { hpx(x, Tt.x + dx, Tt.y - 30, 4, 12, '#6a3fc1'); hpx(x, Tt.x + dx + 1, Tt.y - 18, 2, 2, '#6a3fc1'); hpx(x, Tt.x + dx, Tt.y - 30, 4, 1, '#ffd23a'); hpx(x, Tt.x + dx + 1, Tt.y - 26, 2, 2, '#ffd23a'); });
   const dw = Math.round(28 * g);
-  hpx(x, T.x - dw - 1, T.y - 1, 2 * dw + 2, 1, '#5a3a10'); hpx(x, T.x - dw, T.y, 2 * dw, 2, '#fff1b0'); hpx(x, T.x - dw, T.y + 2, 2 * dw, 4, '#e9b030'); hpx(x, T.x - dw, T.y + 6, 2 * dw, 2, '#a86d00'); hpx(x, T.x - dw - 1, T.y + 8, 2 * dw + 2, 1, '#5a3a10');
-  hpx(x, T.x - dw + 6, T.y + 9, 2 * dw - 12, 3, '#c98a12'); hpx(x, T.x - dw + 6, T.y + 12, 2 * dw - 12, 1, '#5a3a10');
-  if (g > 1) { hpx(x, T.x - dw + 12, T.y + 13, 2 * dw - 24, 3, '#b07a10'); hpx(x, T.x - dw + 12, T.y + 16, 2 * dw - 24, 1, '#5a3a10'); }
-  for (let k = -dw + 4; k <= dw - 4; k += 8) hpx(x, T.x + k, T.y + 3, 2, 2, '#ffd23a');
-  hpx(x, T.x - 14, T.y - 3, 28, 3, '#c0392b'); hpx(x, T.x - 12, T.y - 4, 24, 1, '#e05a4a'); hpx(x, T.x - 15, T.y - 2, 30, 1, '#8a2418');
+  hpx(x, Tt.x - dw - 1, Tt.y - 1, 2 * dw + 2, 1, '#5a3a10'); hpx(x, Tt.x - dw, Tt.y, 2 * dw, 2, '#fff1b0'); hpx(x, Tt.x - dw, Tt.y + 2, 2 * dw, 4, '#e9b030'); hpx(x, Tt.x - dw, Tt.y + 6, 2 * dw, 2, '#a86d00'); hpx(x, Tt.x - dw - 1, Tt.y + 8, 2 * dw + 2, 1, '#5a3a10');
+  hpx(x, Tt.x - dw + 6, Tt.y + 9, 2 * dw - 12, Math.max(1, Rt.y1 - 3 - Tt.y - 9), '#c98a12'); for (let k = -dw + 4; k <= dw - 4; k += 8) hpx(x, Tt.x + k, Tt.y + 3, 2, 2, '#ffd23a');
+  hpx(x, Tt.x - 14, Tt.y - 3, 28, 3, '#c0392b'); hpx(x, Tt.x - 12, Tt.y - 4, 24, 1, '#e05a4a'); hpx(x, Tt.x - 15, Tt.y - 2, 30, 1, '#8a2418');
+  pxArt(x, Tt.x - dw - 2, Tt.y - 12, VASE); pxArt(x, Tt.x + dw - 6, Tt.y - 12, VASE);
+  for (const r of Object.values(HV.rooms)) for (let k = r.x0 + 3; k < r.x1 - 3; k += 5 + ((k * 7) % 5)) { const n = 1 + ((k * 13) % 5); hpx(x, k, r.y0, 2, n, '#ecdcb4'); hpx(x, k, r.y0 + n, 1, 1, '#d2bd8f'); }
+  // store: shelves of jars, the honey pot, sacks
+  const J = L.jars, Rs = HV.rooms.store, nj = Math.max(2, Math.min(6, Math.floor((Rs.x1 - Rs.x0 - 12) / 9)));
+  hpx(x, J.x - 2, J.y + 10, nj * 9 + 3, 2, '#c9a060'); hpx(x, J.x - 2, J.y + 12, nj * 9 + 3, 1, '#6e4a1c');
+  for (let k = 0; k < nj; k++) pxArt(x, J.x + k * 9, J.y + 3, ['.zzzz.', 'zQQQQz', k % 3 === 1 ? 'zWNNnz' : 'zWyyyz', k % 3 === 1 ? 'zNNnnz' : 'zyyyYz', k % 3 === 1 ? 'zNnnnz' : 'zyyYYz', '.zzzz.']);
+  if (Rs.y1 - Rs.y0 > 44) { const s2 = J.y + 22; hpx(x, J.x - 2, s2 + 10, nj * 9 + 3, 2, '#c9a060'); hpx(x, J.x - 2, s2 + 12, nj * 9 + 3, 1, '#6e4a1c'); for (let k = 0; k < nj; k++) pxArt(x, J.x + k * 9, s2 + 3, ['.zzzz.', 'zQQQQz', 'zWyyyz', 'zyyyYz', 'zyyYYz', '.zzzz.']); }
+  if (Rs.x1 - Rs.x0 > 60 && Rs.y1 - Rs.y0 > 56) pxArt(x, Rs.x1 - 26, Rs.y1 - 14, POT);
+  // dance hall: the polished floor with the figure-eight, little pots
+  const F = L.dance, Rd = HV.rooms.dance, fr = Math.min(Math.round(26 * gg), ((Rd.x1 - Rd.x0) >> 1) - 4);
+  for (let j = -3; j <= 3; j++) for (let i = -fr; i <= fr; i++) { if ((i / fr) ** 2 + (j / 3.6) ** 2 > 1) continue; hpx(x, F.x + i, F.y + j, 1, 1, j < -1 ? '#ffe08a' : j > 1 ? '#c98a12' : '#f2c45a'); }
+  for (let u = 0; u < 6.28; u += .25) hpx(x, F.x + Math.round((fr - 8) * Math.sin(u)), F.y - 1 + Math.round(2 * Math.sin(2 * u)), 1, 1, '#a86d00');
+  if (Rd.x1 - Rd.x0 > 80) pxArt(x, Rd.x1 - 12, Rd.y1 - 8, ['.zz.', 'zyYz', 'zYYz', '.zz.']);
   return c;
 }
 function stationPos(b, i) {   // where a helper works; i spreads helpers of one kind
-  const L = HV.L;
-  if (b.kind === 'scout') return {x: L.door.x + L.door.r + 6 + (i % 3) * 9, y: L.door.y + L.door.r + 2};
-  if (b.kind === 'guard') return {x: L.ledge.x0 + 12 + ((i * 17) % Math.max(10, L.ledge.x1 - L.ledge.x0 - 24)), y: L.ledge.y};
-  if (b.kind === 'nurse') { const s = [[-12, -10], [0, -10], [12, -10], [-6, -1], [6, -1], [-18, -1], [18, -1]][i % 7]; return {x: L.brood.x + s[0], y: L.brood.y + s[1]}; }
-  if (b.kind === 'worker') { const St = HV.stage, r = mulberry(i * 7 + Math.floor(t / 9) * 13 + 3); return {x: Math.round(St.x0 + 20 + r() * (St.w - 40)), y: Math.round(St.y0 + 30 + r() * (St.h - 44))}; }
-  return {x: L.dance.x - 16 + (i % 4) * 11, y: L.dance.y - 2};
+  const L = HV.L, Rm = HV.rooms;
+  if (b.kind === 'scout') return {x: Rm.guard.x0 + 8 + (i % 3) * 8, y: Rm.guard.y1};
+  if (b.kind === 'guard') return {x: L.ledge.x0 + ((i * 17) % Math.max(10, L.ledge.x1 - L.ledge.x0 - 14)), y: L.ledge.y};
+  if (b.kind === 'nurse') { const s = [[-12, -11], [0, -11], [12, -11], [-6, -2], [6, -2], [-18, -2], [18, -2]][i % 7]; return {x: clamp(L.brood.x + s[0], Rm.nursery.x0 + 14, Rm.nursery.x1 - 14), y: L.brood.y + s[1]}; }
+  if (b.kind === 'worker') { const ks = Object.keys(Rm), k = ks[(i * 3 + Math.floor(t / 9)) % ks.length]; return inRoom(k, 16, 20); }
+  const half = Math.max(6, ((Rm.dance.x1 - Rm.dance.x0) >> 1) - 18); return {x: L.dance.x - half + (i % 4) * Math.round(half * 2 / 3), y: L.dance.y};
 }
 function hiveBees(relayout) {
-  const want = {}, cap = HV.g > 1 ? 5 : 3; for (const id in KIND) want[KIND[id]] = Math.min(cap, 2 + save.up[id]); want.worker = HV.stage && HV.stage.w > 400 ? 10 : HV.g > 1 ? 6 : 3;
+  const want = {}, cap = HV.g > 1 ? 4 : 2; for (const id in KIND) want[KIND[id]] = Math.min(cap, 2 + save.up[id]); want.worker = HV.stage && HV.stage.w > 400 ? 8 : HV.g > 1 ? 5 : 2;
   const have = {}; HV.bees = HV.bees.filter(b => (have[b.kind] = (have[b.kind] || 0) + 1) <= want[b.kind]);
   for (const k in want) for (let i = have[k] || 0; i < want[k]; i++) { const b = {kind: k, i, slot: i % 7, st: 'work', tm: Math.random() * 2, dir: Math.random() < .5 ? 1 : -1, ph: Math.random() * 6, a: 1, jump: 0}; const s = stationPos(b, i); b.x = s.x; b.y = s.y; HV.bees.push(b); }
   if (relayout) HV.bees.forEach(b => { const s = stationPos(b, b.i); b.x = s.x; b.y = s.y; b.st = 'work'; b.tm = Math.random() * 2; b.a = 1; });
 }
-function hiveFly(b, tx, ty, next) { b.st = 'fly'; b.sx = b.x; b.sy = b.y; b.tx = tx; b.ty = ty; b.t0 = 0; b.dur = Math.max(.35, Math.hypot(tx - b.x, ty - b.y) / 42); b.next = next; b.dir = tx >= b.x ? 1 : -1; }
+function hiveFly(b, tx, ty, next) { b.path = hiveRoute(b.x, b.y, tx, ty).map(d => ({x: d.x, y: d.y + 9, door: true})).concat([{x: tx, y: ty}]); b.next = next; flyLeg(b); }
+function flyLeg(b) { const q = b.path.shift(); b.st = 'fly'; b.sx = b.x; b.sy = b.y; b.tx = q.x; b.ty = q.y; b.t0 = 0; b.low = q.door || b.path.length > 0 || b.lastDoor; b.lastDoor = !!q.door; b.dur = Math.max(.25, Math.hypot(q.x - b.x, q.y - b.y) / 42); b.dir = q.x >= b.x ? 1 : -1; }
 function hiveNew(kind) {   // a freshly bought helper flies in through the entrance
   const D = HV.L && HV.L.door; if (!D) return; hiveBees(false);
   const b = HV.bees.filter(z => z.kind === kind).pop(); if (!b) return; b.x = D.x; b.y = D.y + 4; b.a = 1; const s = stationPos(b, b.i); hiveFly(b, s.x, s.y, 'work');
@@ -1291,8 +1340,10 @@ function stepHive(dt) {
     b.ph += dt; b.jump = Math.max(0, b.jump - dt * 3);
     if (b.st === 'fly') {
       b.t0 += dt; const e = Math.min(1, b.t0 / b.dur), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
-      b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k) - Math.sin(Math.PI * e) * 10;
+      b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k) - Math.sin(Math.PI * e) * (b.low ? 2 : 10);
       if (e >= 1) {
+        if (b.path && b.path.length) { flyLeg(b); continue; }
+        b.lastDoor = false;
         if (b.next === 'out') { b.st = 'outside'; b.a = 0; b.tm = 2 + Math.random() * 3; }
         else if (b.next === 'gift') { hiveSpark(b.x, b.y - 6, 8, '#ffd23a'); b.carry = false; Q.flut = .5; const s = stationPos(b, b.i); hiveFly(b, s.x, s.y, 'work'); }
         else { b.st = 'work'; b.tm = 1 + Math.random() * 3; }
@@ -1302,18 +1353,19 @@ function stepHive(dt) {
     if (b.st === 'outside') { b.tm -= dt; if (b.tm <= 0) { b.a = 1; b.x = L.door.x; b.y = L.door.y + 4; b.carry = true; hiveFly(b, L.throne.x + (Math.random() < .5 ? -22 : 22), L.throne.y - 14, 'gift'); } continue; }
     b.tm -= dt;
     if (b.kind === 'guard') {   // walk the ledge, pause, turn
-      if (b.tm > 0) continue; const lo = L.ledge.x0 + 12, hi = L.ledge.x1 - 12; b.x += b.dir * 9 * dt;
+      if (b.tm > 0) continue; const lo = L.ledge.x0, hi = L.ledge.x1 - 12; b.x += b.dir * 9 * dt;
       if (b.x < lo || b.x > hi) { b.x = clamp(b.x, lo, hi); b.dir = -b.dir; b.tm = .6 + Math.random() * 1.5; }
       else if (Math.random() < dt * .25) b.tm = .5 + Math.random();
     } else if (b.kind === 'dancer') {   // figure-eight, waggling through the middle
       if (b.tm > 0 && b.i >= 2) continue;
-      const u = b.ph * .9 + b.i * 1.6, nx = L.dance.x + 18 * Math.sin(u), ny = L.dance.y - 2 + 2.6 * Math.sin(2 * u);
+      const amp = Math.max(6, Math.min(18, ((HV.rooms.dance.x1 - HV.rooms.dance.x0) >> 1) - 16)), u = b.ph * .9 + b.i * 1.6, nx = L.dance.x + amp * Math.sin(u), ny = L.dance.y - 1 + 2 * Math.sin(2 * u);
       b.dir = Math.cos(u) >= 0 ? 1 : -1; b.x = nx; b.y = ny; b.wag = Math.abs(Math.sin(u)) < .35;
       if (b.i >= 2 && Math.random() < dt * .2) b.tm = 1.5 + Math.random() * 2;
     } else if (b.kind === 'nurse') {   // hover over a cell, then hop to another
       if (b.tm <= 0) { const used = new Set(HV.bees.filter(z => z.kind === 'nurse' && z !== b).map(z => z.slot)); let k = Math.floor(Math.random() * 7); for (let n = 0; n < 7 && used.has(k); n++) k = (k + 1) % 7; b.slot = k; const s = stationPos(b, k); hiveFly(b, s.x, s.y, 'work'); }
     } else if (b.kind === 'worker') {   // house bees: crawl a little, then fly to another patch of comb
-      if (b.tm > 0) { b.x += b.dir * 3 * dt; continue; } const St = HV.stage; hiveFly(b, Math.round(St.x0 + 20 + Math.random() * (St.w - 40)), Math.round(St.y0 + 30 + Math.random() * (St.h - 44)), 'work');
+      const rm = HV.rooms[roomAt(b.x, b.y) || 'throne'];
+      if (b.tm > 0) { b.x = clamp(b.x + b.dir * 3 * dt, rm.x0 + 14, rm.x1 - 14); continue; } const ks = Object.keys(HV.rooms), q = inRoom(ks[Math.floor(Math.random() * ks.length)], 16, 20); hiveFly(b, q.x, q.y, 'work');
     } else if (b.kind === 'scout') {   // rest on the landing board, then out through the entrance
       if (b.tm <= 0) hiveFly(b, L.door.x, L.door.y + 3, 'out');
     }
@@ -1327,19 +1379,26 @@ function hiveSprite(x, name, X, Y, dir, a) {   // anchor: bottom-centre
 function drawHiveScene() {
   hiveLayout(); const x = HV.buf.getContext('2d'), L = HV.L, Q = HV.q; x.imageSmoothingEnabled = false;
   x.drawImage(HV.bg, 0, 0);
-  if (Math.sin(t * 2) > .6) hpx(x, L.door.x - 1, L.door.y - 8, 2, 1, '#ffffff');   // a cloud drifts past the entrance
-  const St = HV.stage, gx0 = St.x0 + 8, gx1 = St.x1 - 8, sag = Math.min(18, St.h * .08);
-  for (let gx = gx0; gx <= gx1; gx++) { const f = (gx - gx0) / (gx1 - gx0), gy = St.y0 - 2 + Math.round(sag * 4 * f * (1 - f)); hpx(x, gx, gy, 1, 1, '#5a3a10');
+  const Rt = HV.rooms.throne, gx0 = Rt.x0 + 4, gx1 = Rt.x1 - 4, sag = Math.min(14, (Rt.y1 - Rt.y0) * .08);
+  for (let gx = gx0; gx <= gx1; gx++) { const f = (gx - gx0) / (gx1 - gx0), gy = Rt.y0 + 3 + Math.round(sag * 4 * f * (1 - f)); hpx(x, gx, gy, 1, 1, '#5a3a10');
     if ((gx - gx0) % 12 === 6) { const on = Math.sin(t * 4 + gx * .7) > -.3, col = ['#ffd23a', '#e8394d', '#5fd36a', '#5aa0ff'][((gx - gx0) / 12 | 0) % 4];
       if (on) { x.globalAlpha = .25; hpx(x, gx - 2, gy, 5, 5, col); x.globalAlpha = 1; } hpx(x, gx - 1, gy + 1, 3, 3, on ? col : '#7a6a50'); if (on) hpx(x, gx - 1, gy + 1, 1, 1, '#ffffff'); } }
   for (const [k, lp] of L.lamps.entries()) {   // glow-lamps on threads, flickering softly
     const fl = .6 + .25 * Math.sin(t * 3 + k * 2) + .1 * Math.sin(t * 11 + k), ly = lp.y + 10;
-    hpx(x, lp.x, St.y0 - 8, 1, ly - St.y0 + 8, '#5a3a10');
+    hpx(x, lp.x, Rt.y0, 1, ly - Rt.y0, '#5a3a10');
     x.globalAlpha = .14 * fl; x.fillStyle = '#ffe08a'; x.fillRect(lp.x - 13, ly - 4, 27, 18); x.fillRect(lp.x - 9, ly - 8, 19, 26); x.globalAlpha = 1;
     pxArt(x, lp.x - 4, ly, LAMP); if (fl > .75) hpx(x, lp.x - 1, ly + 4, 2, 2, '#ffffff');
   }
+  { const Rd = HV.rooms.dance, bx = Math.round((Rd.x0 + Rd.x1) / 2), by = Rd.y0 + Math.min(26, ((Rd.y1 - Rd.y0) >> 1) - 6);   // a wax mirror ball over the dance floor
+    if (by > Rd.y0 + 10) { hpx(x, bx, Rd.y0, 1, by - Rd.y0 - 5, '#5a3a10');
+      for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { if (i * i + j * j > 27) continue; const lit = ((i + j + Math.floor(t * 6)) & 3) === 0; hpx(x, bx + i, by + j, 1, 1, lit ? '#ffffff' : (i + j) & 1 ? '#ecdcb4' : '#c9b385'); }
+      if (Math.sin(t * 5) > .3) { const a = t * 2; for (let k = 0; k < 4; k++) { const ang = a + k * 1.57; hpx(x, bx + Math.round(Math.cos(ang) * 12), by + Math.round(Math.sin(ang) * 6) + 4, 1, 1, '#fff6c0'); } } } }
+  { const Rn = HV.rooms.nursery, lx = Rn.x1 - 12; if (Rn.y1 - Rn.y0 > 50) { const fl = .7 + .2 * Math.sin(t * 2.3); hpx(x, lx, Rn.y0, 1, 6, '#5a3a10'); x.globalAlpha = .15 * fl; x.fillStyle = '#ffe08a'; x.fillRect(lx - 8, Rn.y0 + 2, 17, 16); x.globalAlpha = 1; pxArt(x, lx - 4, Rn.y0 + 6, LAMP.slice(0, 9)); } }
   if (L.hammock) {   // a bee asleep in a leaf hammock, rocking, with drifting z's
-    const hm = L.hammock, rock = Math.round(Math.sin(t * 1.5) * 1.5); hiveSprite(x, 's-worker1', hm.x + rock, hm.y + 4, 1);
+    const hm = L.hammock, rock = Math.round(Math.sin(t * 1.5) * 1.5);
+    hpx(x, hm.x - 22, hm.y - 16, 1, 12, '#5a3a10'); hpx(x, hm.x + 22, hm.y - 16, 1, 12, '#5a3a10');
+    for (let i = -20; i <= 20; i++) { const yy = hm.y - 4 + Math.round(5 * (1 - (i / 20) ** 2)) + rock; hpx(x, hm.x + i, yy, 1, 2, '#4f9a3a'); hpx(x, hm.x + i, yy + 2, 1, 1, '#2f6b2a'); if (i % 6 === 0) hpx(x, hm.x + i, yy, 1, 1, '#8fd46a'); }
+    hiveSprite(x, 's-worker1', hm.x + rock, hm.y + 3 + rock, 1);
     for (let k = 0; k < 3; k++) { const ph = (t * .5 + k / 3) % 1, zx = hm.x + 12 + Math.round(ph * 10) + k, zy = hm.y - 12 - Math.round(ph * 16); x.globalAlpha = 1 - ph; pxArt(x, zx, zy, k === 1 ? ['zzz', '.z.', 'zzz'] : ['zz', 'zz']); }
     x.globalAlpha = 1;
   }
@@ -1405,7 +1464,7 @@ function frame(now) {
   const steps = Math.max(1, Math.round(simSpeed)); if (!PLAT.busy && !PLAT.ext) for (let i = 0; i < steps; i++) update(real * simSpeed * FX.scale / steps);
   stepFeel(real); if (mode === 'hive') stepHive(real);
   const active = mode === 'play' && !paused && !document.hidden && !PLAT.busy && !PLAT.ext; if (active !== PLAT.playing) { PLAT.playing = active; platGameplay(active); }
-  draw(); if (mode === 'play') { const key = `${Math.ceil(danceT)}|${Math.ceil(danceCd)}`; if (key !== danceShown) { danceShown = key; updateDance(); } }
+  draw(); drawTransition(real); if (mode === 'play') { const key = `${Math.ceil(danceT)}|${Math.ceil(danceCd)}`; if (key !== danceShown) { danceShown = key; updateDance(); } }
   requestAnimationFrame(frame);
 }
 resize(); uiSkin(); buildSprites(); applyLang(); goTitle(); initPlatform();
