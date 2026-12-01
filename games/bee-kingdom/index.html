@@ -195,7 +195,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '2.3', N = 18;
+const VERSION = '2.4', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -1151,14 +1151,59 @@ function drawSwarm(s) {
   const p = s.p, q = 1 - p, hx = q * q * a.x + 2 * q * p * mx + p * p * b.x, hy = q * q * a.y + 2 * q * p * my + p * p * b.y;
   ctx.font = PF(16); ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,248,232,.9)'; ctx.strokeText(s.n, hx, hy - 14 * S); ctx.fillStyle = OWN[s.owner][1]; ctx.fillText(s.n, hx, hy - 14 * S);
 }
+
+/* ---------- level ground: pixel terrain per chapter, trodden paths between nearby nodes, clearings under them ---------- */
+const FT = {key: '', c: null, p: 2, tufts: []};
+function fieldTerrain() {
+  const lv = lvl(), p = PX(), key = `${cur}:${W}x${H}:${p}:${nodes.map(n => Math.round(n.x) + ',' + Math.round(n.y)).join(';')}`;
+  if (key === FT.key && FT.c) return FT;
+  const cw = Math.ceil(W / p), chh = Math.ceil(H / p), c = document.createElement('canvas'); c.width = cw; c.height = chh;
+  const x = c.getContext('2d'), img = x.createImageData(cw, chh), d = img.data, ch = lv.ch, seed = cur * 7 + 3, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const GR = ch === 1 ? [[95, 154, 64], [86, 143, 58], [106, 165, 72], [63, 122, 46]] : ch === 2 ? [[134, 176, 92], [122, 164, 84], [146, 186, 102], [92, 140, 62]] : [[159, 207, 98], [147, 196, 90], [171, 216, 108], [111, 168, 68]];
+  const RK = [[185, 177, 159], [170, 162, 144], [198, 191, 174], [143, 135, 122]];
+  const DIRT = ch === 1 ? [[118, 96, 60], [100, 80, 48], [134, 112, 72]] : ch === 2 ? [[158, 148, 128], [142, 132, 114], [172, 162, 142]] : [[184, 156, 102], [162, 134, 84], [200, 174, 120]];
+  // trodden paths between nodes that are near each other, and a clearing under each node
+  const mask = new Float32Array(cw * chh), stamp = (cx, cy, r, v) => { for (let j = Math.floor(cy - r); j <= cy + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) { if (i < 0 || j < 0 || i >= cw || j >= chh) continue; const q = 1 - Math.hypot(i - cx, j - cy) / (r + .01); if (q > 0) { const o = j * cw + i; mask[o] = Math.max(mask[o], q * v); } } };
+  const rnd = mulberry(seed);
+  for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) {
+    const A = nodes[a], B = nodes[b], len = Math.hypot(A.x - B.x, A.y - B.y); if (len >= Math.min(W, H) * .4) continue;
+    const off = (rnd() - .5) * len * .25, mx = (A.x + B.x) / 2 - (B.y - A.y) / len * off, my = (A.y + B.y) / 2 + (B.x - A.x) / len * off, steps = Math.ceil(len / p);
+    for (let k = 0; k <= steps; k++) { const u = k / steps, v = 1 - u, px0 = (v * v * A.x + 2 * v * u * mx + u * u * B.x) / p, py0 = (v * v * A.y + 2 * v * u * my + u * u * B.y) / p; stamp(px0, py0, 2.4 + vnoise(k / 9, a + b, seed) * 1.6, 1); }
+  }
+  for (const n of nodes) stamp(n.x / p, (n.y + radius(n) * .55) / p, radius(n) / p * 1.15, 1.3);
+  FT.tufts = [];
+  for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) {
+    const o = j * cw + i, bay = BY[(j & 3) * 4 + (i & 3)] / 16 - .5;
+    let grass = ch < 2, rim = false;
+    if (ch === 2) { const gv = vnoise(i / 16, j / 16, seed + 40) + bay * .05; grass = gv > .64; rim = !grass && gv > .6; }   // patches of grass among the gravel
+    const P = grass ? GR : RK, n0 = vnoise(i / 9, j / 9, seed + (grass ? 1 : 2)) * .7 + th32(i, j, seed) * .3;
+    let col = n0 < .3 ? P[1] : n0 > .78 ? P[2] : P[0];
+    if (grass && th32(i, j, seed + 7) < .04) col = P[3];
+    if (grass && ch === 0 && th32(i, j, seed + 11) < .005) col = [[255, 246, 240], [255, 217, 107], [246, 165, 200]][Math.floor(th32(i, j, seed + 13) * 3)];
+    if (grass && ch === 1 && th32(i, j, seed + 17) < .012) col = [122, 106, 58];
+    if (!grass) { const q = vnoise(i / 3, j / 3, seed + 21); if (q > .83) col = RK[3]; else if (q > .79) col = [221, 214, 198]; if (Math.abs(vnoise(i / 14, j / 14, seed + 23) - .5) < .012) col = [140, 132, 118]; }
+    if (rim) col = th32(i, j, seed + 29) < .5 ? [154, 132, 86] : [138, 116, 72];
+    const m = mask[o] + bay * .35;
+    if (m > .45) col = m > 1.05 ? DIRT[1] : th32(i, j, seed + 31) < .2 ? DIRT[2] : DIRT[0];
+    else if (m > .3 && grass) col = P[1];
+    d[o * 4] = col[0]; d[o * 4 + 1] = col[1]; d[o * 4 + 2] = col[2]; d[o * 4 + 3] = 255;
+    if (grass && m < .2 && th32(i, j, seed + 37) < .0045) FT.tufts.push([i, j, 2 + Math.floor(th32(i, j, seed + 41) * 3)]);
+  }
+  x.putImageData(img, 0, 0); FT.key = key; FT.c = c; FT.p = p; FT.dark = ch === 1 ? '#3f7a2e' : ch === 2 ? '#5c8c3e' : '#6fa844'; FT.lite = ch === 1 ? '#6aa548' : ch === 2 ? '#92ba66' : '#a9d86c';
+  return FT;
+}
+function drawGround() {
+  const T0 = fieldTerrain(), tp = T0.p; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(T0.c, 0, 0, T0.c.width * tp, T0.c.height * tp);
+  for (const [i, j, h] of T0.tufts) {   // grass tufts swaying a pixel in the wind
+    const sw = RM ? 0 : Math.round(Math.sin(t * 1.6 + i * .37 + j * .11) * .9), X = i * tp, Y = j * tp;
+    ctx.fillStyle = T0.dark; ctx.fillRect(X, Y - (h - 1) * tp, tp, h * tp); ctx.fillRect(X - tp, Y - tp, tp, tp * 2); ctx.fillRect(X + tp, Y - tp, tp, tp * 2);
+    ctx.fillStyle = T0.lite; ctx.fillRect(X + sw * tp, Y - h * tp, tp, tp);
+  }
+  ctx.restore();
+}
 function drawField() {
-  const c = CH[lvl().ch], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c.bg[0]); g.addColorStop(1, c.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++) { const x = (i * 137.5 % 100) / 100 * W, y = (i * 61.8 % 100) / 100 * H, sw = Math.sin(t * 1.5 + i) * 2 * S;
-    ctx.strokeStyle = c.grass; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw, y - 6 * S, x + sw * 1.5, y - 11 * S); ctx.stroke(); }
+  const c = CH[lvl().ch]; drawGround();
   deco.forEach((d, i) => { if (c.deco !== 'deco' && i >= 10) return; const x = d.fx * W, y = 70 + d.fy * (H - 70); if (nodes.some(n => Math.hypot(n.x - x, n.y - y) < 70 * S)) return; const nm = decoName(c.deco, i); spr(nm, x, y, nm.startsWith('deco') ? PXs() + 1 : PX()); });
-  ctx.strokeStyle = 'rgba(60,40,10,.14)'; ctx.lineWidth = 2 * S; ctx.setLineDash([4 * S, 8 * S]);
-  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { const a = nodes[i], b = nodes[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < Math.min(W, H) * .4) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
-  ctx.setLineDash([]);
   if (drag) {
     const target = nodeAt(drag.x, drag.y);
     for (const f of drag.from) { ctx.strokeStyle = 'rgba(216,144,26,.9)'; ctx.lineWidth = 4 * S; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(target ? target.x : drag.x, target ? target.y : drag.y); ctx.stroke(); }
