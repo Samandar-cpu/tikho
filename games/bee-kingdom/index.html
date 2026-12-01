@@ -92,6 +92,10 @@ html[lang=en] .logo h1{text-transform:uppercase;letter-spacing:2px}   /* Tiny5's
 .up button:disabled{--fs:var(--f-gray);--fp:var(--f-gray);color:#7a7060;cursor:default;filter:none}
 #hive{background:transparent;align-items:end;pointer-events:none;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 #hive .card{pointer-events:auto;max-height:70vh;overflow-y:auto}
+@media (max-width:819px){#hive .card{max-height:50vh}}
+@media (max-width:440px){#hive .up .d{display:none}}
+@media (prefers-reduced-motion:no-preference){.up.flash{animation:upflash .5s steps(2) 2}}
+@keyframes upflash{50%{filter:brightness(1.12) drop-shadow(0 0 0 #ffd23a)}}
 #hive .btns{position:sticky;bottom:-10px;background:#fff4da;padding:8px 0 4px;margin-bottom:-4px}
 .brand h1.long{font-size:16px;line-height:1.5}
 @media (min-width:820px){#hive{justify-items:end;align-items:center;padding-right:max(32px,env(safe-area-inset-right,0px))}}
@@ -195,7 +199,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '1.9', N = 18;
+const VERSION = '2.0', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -417,6 +421,7 @@ const PAL = {
   w: '#efe9dd', v: '#b3a89b',
   r: '#e5573f', R: '#a3352a', e: '#ffb08a',
   a: '#f2a93b', A: '#c27a1f', p: '#8a5cbb', P: '#4f2f76', q: '#2a1840',
+  E: '#1a1410', U: '#f7d98a', J: '#8a5a2b',
   z: '#231d12', x: '#fff8e8', X: '#d8cdb0', L: '#3f8a3a', S: '#9a9080', T: '#2f6fdf', W: '#ffffff',
   B: '#3d7be0', b: '#a8d4ff', N: '#ff8f1f', n: '#ffc56b', G: '#98a2ad', g: '#dfe4ea', c: '#e8394d', M: '#ff5fa2', m: '#c93a7c', C: '#ffd23a', Q: '#c99a12'
 };
@@ -673,7 +678,7 @@ function makeSprite(w, h, fn) {
   oc.drawImage(c, 1, 1); return o;
 }
 function buildSprites() {
-  buildInsects();
+  buildInsects(); sideSprites();
   for (const o of [0, 1]) SPR['skep' + o] = makeSprite(28, 28, () => drawSkep(14, 15.5, 11, o));
   for (const o of [2, 3]) SPR['nest' + o] = makeSprite(28, 30, () => drawNest(14, 16, 11, o));
   for (const o of [0, 1, 2, 3]) { SPR['flower' + o] = makeSprite(24, 24, () => drawFlower(12, 12, 10, o)); SPR['big' + o] = makeSprite(30, 30, () => drawFlower(15, 15, 12.5, o, true)); SPR['fort' + o] = makeSprite(30, 32, () => drawFort(14, 19, 12, o)); }
@@ -797,8 +802,7 @@ function fillHive() {
 function buy(id) {
   const u = UPGRADES.find(x => x.id === id), c = cost(id); if (!u || save.up[id] >= u.max || save.honey < c) return false;
   save.honey -= c; save.up[id]++; persist(); initAudio(); tone(SC[2], .12, .5); tone(SC[4], .1, .6, 'sine', .08);
-  for (let k = 0; k < 16; k++) fx.push({x: W / 2, y: H * .3, a: Math.random() * TAU, v: (60 + Math.random() * 120) * S, life: 1, c: '#ffd23a'});
-  if (!$('hive').hidden) fillHive(); return true;
+  if (!$('hive').hidden) fillHive(); hiveNew(KIND[id]); return true;
 }
 $('hiveGo').addEventListener('click', () => { goMap(); if ($('gift').hidden) openIntro(nextLevel()); });
 $('hiveMap').addEventListener('click', () => goMap());
@@ -918,7 +922,8 @@ cv.addEventListener('pointerdown', e => {
   if (mode === 'play' && !paused) {
     const n = nodeAt(e.clientX, e.clientY);
     if (n && n.owner === 1) { drag = {from: [n], x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); }
-  } else if (mode === 'map' && !overlayOpen()) {
+  } else if (mode === 'hive') hiveTap(e.clientX, e.clientY);
+  else if (mode === 'map' && !overlayOpen()) {
     mapDrag = {y: e.clientY, x: e.clientX, start: MAP.y, moved: 0, t: performance.now()}; MAP.vel = 0; cv.setPointerCapture(e.pointerId);
   }
 });
@@ -1116,20 +1121,185 @@ function drawField() {
   }
 }
 function hex(x, y, r) { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
-function drawHiveScene() {
-  ctx.fillStyle = '#d99528'; ctx.fillRect(0, 0, W, H);
-  const r = 30 * S, dx = r * Math.sqrt(3), dy = r * 1.5;
-  for (let row = -1, y = -r; y < H + r; row++, y += dy) for (let x = (row % 2 ? dx / 2 : 0) - dx; x < W + dx; x += dx) {
-    hex(x, y, r - 2 * S); ctx.fillStyle = (Math.floor(x / dx) + row) % 3 === 0 ? '#f5be4f' : '#eaa938'; ctx.fill(); ctx.lineWidth = 3 * S; ctx.strokeStyle = '#c47f1c'; ctx.stroke();
+/* ---------- the hive inside, seen from the side ----------
+   Drawn into a low-resolution buffer (one art pixel = HV.p screen pixels) and scaled up with no smoothing, so the comb,
+   the throne and the side-view bees share one fine pixel grid. The queen sits on her throne; each helper kind has a
+   workplace: scouts fly out through the entrance and bring pollen to the queen, guards walk their ledge, nurses tend
+   the brood, dancers dance a figure-eight. Tapping the queen or a workplace answers with sparkles and a sound. */
+const SIDE = {"worker":[["........vvvv................",".......vbwwbwv..............",".......vwwbwwbv...........k.","....vwbwwbwwbwwv.........kk.","...vwbwwbwwbwwbv........k...","....vwwbwwbwwbwvzzz....k....","....z.kUUkkzz.zooooz..k.....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz....k..k....kk.....","............k...k...........","............................"],["............................","............................","..........................k.",".........................kk.","......vvvvvvvvv.........k...","...vbwwbwwbwwbwvzzz....k....","....vvvvvvvvvvzooooz..k.....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz....k..k....kk.....","............k...k...........","............................"]],"scout":[["........vvvv................",".......vbwwbwv..............",".......vwwbwwbv...........k.","....vwbwwbwwbwwv.........kk.","...vwbwwbwwbwwbv........k...","....vwwbwwbwwbwvzzz....k....","....z.kUUkkzz.zooooBBBBBB...","...zUkkUUkkUUzzUUoozbkkkB...","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz....k..k....kk.....","............k...k...........","............................"],["............................","............................","..........................k.",".........................kk.","......vvvvvvvvv.........k...","...vbwwbwwbwwbwvzzz....k....","....vvvvvvvvvvzooooBBBBBB...","...zUkkUUkkUUzzUUoozbkkkB...","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz....k..k....kk.....","............k...k...........","............................"]],"nurse":[["........vvvv................",".......vbwwbwv..............",".......vwwbwwbv...........k.","....vwbwwbwwbwwv....zzz..kk.","...vwbwwbwwbwwbv...zxCxzk...","....vwwbwwbwwbwvzzzxxYxxz...","....z.kUUkkzz.zoooozzzkz....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz.znNk..k....kk.....","..........zNNNz.k...........","...........zzz.............."],["............................","............................","..........................k.","....................zzz..kk.","......vvvvvvvvv....zxCxzk...","...vbwwbwwbwwbwvzzzxxYxxz...","....vvvvvvvvvvzoooozzzkz....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyyyzooOok........","...zYkkYYkkYYz.kzkz.k.......","....z.kYYkkzz.k..k...k......",".......zz.znNk..k....kk.....","..........zNNNz.k...........","...........zzz.............."]],"guard":[["........vvvv................",".......vbwwbwv........z...z.",".......vwwbwwbv......zcz.zgz","....vwbwwbwwbwwv....zcczzggg","...vwbwwbwwbwwbv...zggGGkzJz","....vwwbwwbwwbwvzzzGGGGGG.J.","....z.kUUkkzz.zooooGGGGGG.J.","...zUkkUUkkUUzzUUoozkkkk..J.","..zyykkyykkyyyoooookkEWkk.J.",".zyyykkyykkyyyooOookKEEEk.J.","kkyyykkyykkyyyoooookKEEkk.J.",".zyyykkyykkyyyyOooOzkkkkkkJ.","..zyykkyykkyyyzooOok......J.","...zYkkYYkkYYz.kzkz.k.....J.","....z.kYYkkzz.k..k...k....J.",".......zz....k..k....kk...J.","............k...k.........J.","..........................J."],["............................","......................z...z.",".....................zcz.zgz","....................zcczzggg","......vvvvvvvvv....zggGGkzJz","...vbwwbwwbwwbwvzzzGGGGGG.J.","....vvvvvvvvvvzooooGGGGGG.J.","...zUkkUUkkUUzzUUoozkkkk..J.","..zyykkyykkyyyoooookkEWkk.J.",".zyyykkyykkyyyooOookKEEEk.J.","kkyyykkyykkyyyoooookKEEkk.J.",".zyyykkyykkyyyyOooOzkkkkkkJ.","..zyykkyykkyyyzooOok......J.","...zYkkYYkkYYz.kzkz.k.....J.","....z.kYYkkzz.k..k...k....J.",".......zz....k..k....kk...J.","............k...k.........J.","..........................J."]],"dancer":[["........vvvv................",".......vbwwbwv..............",".......vwwbwwbv...........k.","....vwbwwbwwbwwv..zz..zz.kk.","...vwbwwbwwbwwbv.zMMzzMMk...","....vwwbwwbwwbwvzzzMmmMk....","....z.kUUkkzz.zoooozzzk.....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyMMzoMOok........","...zYkkYYkkYYMMMzkz.k.......","....z.kYYkkzzzkz.k...k......",".......zz....k..k....kk.....","............k...k...........","............................"],["............................","............................","..........................k.","..................zz..zz.kk.","......vvvvvvvvv..zMMzzMMk...","...vbwwbwwbwwbwvzzzMmmMk....","....vvvvvvvvvvzoooozzzk.....","...zUkkUUkkUUzzUUoozkkkk....","..zyykkyykkyyyoooookkEWkk...",".zyyykkyykkyyyooOookKEEEk...","kkyyykkyykkyyyoooookKEEkk...",".zyyykkyykkyyyyOooOzkkkkkk..","..zyykkyykkyMMzoMOok........","...zYkkYYkkYYMMMzkz.k.......","....z.kYYkkzzzkz.k...k......",".......zz....k..k....kk.....","............k...k...........","............................"]],"queen":[["......................................","............vvvvv.....................","...........vwbwwbwwv..................","...........vbwwbwwbwwv................",".............vbwwbwwbv...z.zzz.z...k..","...............vbwwbwv..zCzCCCzCz.kk..","........zzz..zzz........zCQCcCQCzk....",".....z.zUUUkkUUUk.zz....zzzzzzzzk.....","....zUkkUUUkkUUUkkUUz..zoooz...k......","...zyykkyyykkyyykkyyyzzUUooozkkkk.....","..zyyykkyyykkyyykkyyyyooooookkEWkk....",".zyyyykkyyykkyyykkyyyyooOoookKEEEk....","kkyyyykkyyykkyyykkyyyyooooookKEEkk....",".zyyyykkyyykkyyykkyyyyyOoooOzkkkkkk...","..zyyykkyyykkyyykkyyyyzzooOzk.........","...zYYkkYYYkkYYYkkYYYz.kzzk..k........","....zYkkYYYkkYYYkkYYz.k...k...k.......",".....z.zYYYkkYYYk.zz.k...k....kk......","........zzz..zzz....k....k............","......................................","......................................","......................................"],["......................................","......................................","......................................","......................................",".........................z.zzz.z...k..","..........vvvvvvvvvvv...zCzCCCzCz.kk..",".......vwbwwbwwbwwbwwv..zCQCcCQCzk....",".....z.zvvvvvvvvvvvv....zzzzzzzzk.....","....zUkkUUUkkUUUkkUUz..zoooz...k......","...zyykkyyykkyyykkyyyzzUUooozkkkk.....","..zyyykkyyykkyyykkyyyyooooookkEWkk....",".zyyyykkyyykkyyykkyyyyooOoookKEEEk....","kkyyyykkyyykkyyykkyyyyooooookKEEkk....",".zyyyykkyyykkyyykkyyyyyOoooOzkkkkkk...","..zyyykkyyykkyyykkyyyyzzooOzk.........","...zYYkkYYYkkYYYkkYYYz.kzzk..k........","....zYkkYYYkkYYYkkYYz.k...k...k.......",".....z.zYYYkkYYYk.zz.k...k....kk......","........zzz..zzz....k....k............","......................................","......................................","......................................"]]};
+const HV = {p: 2, bw: 0, bh: 0, buf: null, bg: null, key: '', R: null, L: null, bees: [], spark: [], q: {dir: 1, tm: 3, hop: 0, flut: 0}, tribute: 4};
+const KIND_OF = {scout: 'speed', nurse: 'growth', guard: 'start', dancer: 'dance'};
+function sideSprites() { for (const k in SIDE) SIDE[k].forEach((g, f) => { SPR['s-' + k + f] = pixCanvas([g], g[0].length, g.length); }); }
+function hpx(x, X, Y, w, h, c) { x.fillStyle = c; x.fillRect(Math.round(X), Math.round(Y), w, h); }
+function hiveLayout() {
+  const card = $('hive').querySelector('.card').getBoundingClientRect(), hud = $('brand').getBoundingClientRect();
+  const p = 2, key = `${W}x${H}:${p}:${Math.round(card.top)}:${Math.round(card.left)}:${Math.round(hud.bottom)}`;
+  if (key === HV.key && HV.bg) return; HV.key = key; HV.p = p; HV.bw = Math.ceil(W / p); HV.bh = Math.ceil(H / p);
+  HV.buf = document.createElement('canvas'); HV.buf.width = HV.bw; HV.buf.height = HV.bh;
+  let x0 = 4, y0 = Math.ceil(hud.bottom / p) + 6, x1 = HV.bw - 4, y1 = HV.bh - 4;
+  if (card.width && !$('hive').hidden) { if (W >= 820) x1 = Math.floor(card.left / p) - 6; else y1 = Math.floor(card.top / p) - 2; }
+  if (y1 - y0 < 96) y0 = Math.max(2, y1 - 96);
+  HV.R = {x0, y0, x1, y1};
+  const sw = Math.min(x1 - x0, 360), sh = Math.min(y1 - y0, 260), cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2);   // one compact interior, never spread to the corners
+  const R = {x0: cx - (sw >> 1), x1: cx + (sw >> 1), y0: Math.max(y0, cy - (sh >> 1)), w: sw, h: sh, cx}; R.y1 = R.y0 + sh;
+  HV.stage = R; const g = HV.g = sw >= 300 && sh >= 200 ? 1.3 : 1;   // a roomy stage gets bigger, more detailed workplaces
+  HV.L = {
+    throne: {x: R.cx, y: Math.round(clamp(R.y0 + R.h * .58, R.y0 + 46 * g, R.y1 - 30))},
+    door: {x: R.x0 + Math.round(18 * g), y: R.y0 + Math.round(18 * g), r: Math.round(11 * g)},
+    ledge: {x0: R.x0 + 4, x1: R.x0 + Math.round(Math.min(100 * g, R.w * .36)), y: R.y0 + Math.round(52 * g)},
+    brood: {x: R.x0 + Math.round(Math.max(34 * g, R.w * .2)), y: R.y1 - 16},
+    dance: {x: R.x1 - Math.round(Math.max(30 * g, R.w * .2)), y: R.y1 - 12},
+    jars: {x: R.x1 - Math.round(30 * g) - (g > 1 ? 18 : 0), y: R.y0 + 12}
+  };
+  HV.bg = hiveBackground(); hiveBees(true);
+}
+function hiveCell(x, X, Y, kind, rnd) {   // interior of one comb cell, 10x7, at top-left X,Y (the walls are the wall colour)
+  const C = {empty: ['#d18e2c', '#a8661a', '#de9f40'], honey: ['#dd9b26', '#ad6e12', '#e9b048'], capped: ['#dcbb72', '#bf9a52', '#e8cd8a'], brood: ['#ecd7a6', '#c9a96a', '#fff3d6']}[kind] || ['#ecd7a6', '#c9a96a', '#fff3d6'];
+  const rows = ['..dddddd..', '.dffffffd.', 'dffffffffd', 'dffffffffd', 'dffffffffd', '.dffffffl.', '..llllll..'];
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, X + i, Y + j, 1, 1, ch === 'd' ? C[1] : ch === 'l' ? C[2] : C[0]); }));
+  if (kind === 'honey') hpx(x, X + 3, Y + 2, 2, 1, '#f3c868');
+  if (kind === 'capped') { hpx(x, X + 3, Y + 3, 1, 1, '#d9b866'); hpx(x, X + 6, Y + 4, 1, 1, '#d9b866'); }
+  if (kind === 'larva') { hpx(x, X + 3, Y + 2, 4, 1, '#fffaf0'); hpx(x, X + 2, Y + 3, 1, 2, '#fffaf0'); hpx(x, X + 3, Y + 5, 3, 1, '#fffaf0'); hpx(x, X + 6, Y + 3, 1, 1, '#e8dcc0'); hpx(x, X + 4, Y + 3, 1, 1, '#e8dcc0'); }
+  if (kind === 'egg') { hpx(x, X + 5, Y + 2, 1, 3, '#fffaf0'); }
+}
+function hiveBackground() {
+  const c = document.createElement('canvas'); c.width = HV.bw; c.height = HV.bh; const x = c.getContext('2d'), L = HV.L, rnd = mulberry(11);
+  hpx(x, 0, 0, c.width, c.height, '#9c5f16');
+  for (let row = 0, Y = -4; Y < c.height + 9; row++, Y += 9) for (let X = (row & 1 ? 6 : 0) - 12; X < c.width + 12; X += 12) {
+    const v = rnd(); hiveCell(x, X, Y, v < .5 ? 'empty' : v < .8 ? 'honey' : 'capped', rnd);
   }
-  const g = ctx.createRadialGradient(W / 2, H * .3, 10, W / 2, H * .3, Math.max(W, H) * .7); g.addColorStop(0, 'rgba(255,230,150,.25)'); g.addColorStop(1, 'rgba(80,40,0,.35)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const wide = W > 820, qx = wide ? W * .3 : W / 2, qy = wide ? H * .48 : H * .24;
-  ctx.fillStyle = 'rgba(80,40,0,.25)'; ctx.beginPath(); ctx.ellipse(qx, qy + 40 * S, 46 * S, 12 * S, 0, 0, TAU); ctx.fill();
-  ins('queen' + flapF(), qx, qy + Math.sin(t * 2) * 4 * S, Math.round(PX() * 2.4));
-  let k = 0;
-  for (const id in KIND) for (let i = 0; i < 2 + save.up[id]; i++, k++) {
-    const a = t * (.45 + (k % 5) * .07) + k * 1.9, rx = (wide ? W * .2 : W * .38) * (.55 + (k % 4) * .13), ry = (wide ? H * .3 : H * .14) * (.6 + (k % 3) * .17);
-    ins(KIND[id] + flapF(k), qx + Math.cos(a) * rx, qy + Math.sin(a * 1.3) * ry, Math.max(3, Math.round(S * 3.2)), Math.atan2(1.3 * Math.cos(a * 1.3) * ry, -Math.sin(a) * rx));
+  const St = HV.stage, T0 = L.throne;
+  for (let r = 4; r >= 1; r--) {   // stepped glow around the throne, darker away from the stage
+    x.fillStyle = `rgba(255,214,120,${.07})`; x.beginPath(); x.ellipse(T0.x, T0.y - 14, 34 + r * 22, 26 + r * 16, 0, 0, TAU); x.fill();
+  }
+  x.fillStyle = 'rgba(50,25,0,.28)'; x.fillRect(0, 0, c.width, Math.max(0, St.y0 - 6)); x.fillRect(0, St.y1 + 6, c.width, c.height); x.fillRect(0, 0, Math.max(0, St.x0 - 6), c.height); x.fillRect(St.x1 + 6, 0, c.width, c.height);
+  for (let b = 0; b < 3; b++) { x.fillStyle = `rgba(50,25,0,${.2 - b * .05})`; const d = b * 4; x.fillRect(0, 0, c.width, 4 + d); x.fillRect(0, c.height - 4 - d, c.width, 4 + d); x.fillRect(0, 0, 4 + d, c.height); x.fillRect(c.width - 4 - d, 0, 4 + d, c.height); }
+  // entrance: a round hole with the meadow outside
+  const D = L.door;
+  for (let j = -D.r - 2; j <= D.r + 2; j++) for (let i = -D.r - 2; i <= D.r + 2; i++) {
+    const d = Math.hypot(i, j); if (d > D.r + 2) continue;
+    const col = d > D.r + 1 ? '#6b4410' : d > D.r - 1 ? '#e0a040' : j > 4 ? '#6cbf4a' : j > 2 ? '#8fd46a' : j < -6 ? '#8fd0ff' : '#bfe8ff';
+    hpx(x, D.x + i, D.y + j, 1, 1, col);
+  }
+  hpx(x, D.x + 3, D.y - 6, 3, 3, '#fff3a0'); hpx(x, D.x - 6, D.y - 3, 4, 1, '#ffffff'); hpx(x, D.x - 5, D.y - 4, 2, 1, '#ffffff');
+  hpx(x, D.x - D.r - 3, D.y + D.r + 2, D.r * 2 + 18, 3, '#e8b050'); hpx(x, D.x - D.r - 3, D.y + D.r + 5, D.r * 2 + 18, 1, '#8a5a1c');   // landing board
+  // guards' ledge with a shield on the wall
+  const G = L.ledge; hpx(x, G.x0, G.y, G.x1 - G.x0, 2, '#f0c060'); hpx(x, G.x0, G.y + 2, G.x1 - G.x0, 2, '#b07020'); hpx(x, G.x0, G.y + 4, G.x1 - G.x0, 1, '#5a3a10');
+  const sx = G.x1 - 8, sy = G.y - 22;
+  ['.zzzzz.', 'zgGGGgz', 'zGCCCGz', 'zGCYCGz', 'zGCCCGz', '.zGGGz.', '..zzz..'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, sx + i, sy + j, 1, 1, PAL[ch]); }));
+  // brood: eggs and larvae in a patch of cells
+  const B = L.brood;
+  [[-17, -9, 'larva'], [-5, -9, 'egg'], [7, -9, 'larva'], [-11, 0, 'egg'], [1, 0, 'larva'], [-23, 0, 'larva'], [13, 0, 'egg']].concat(HV.g > 1 ? [[-29, -9, 'egg'], [19, -9, 'larva'], [-23, -18, 'larva'], [-11, -18, 'egg'], [1, -18, 'larva'], [13, -18, 'capped']] : []).forEach(([dx, dy, k]) => hiveCell(x, B.x + dx, B.y + dy, k, rnd));
+  // dance floor: a polished patch with the figure-eight path
+  const F = L.dance;
+  const fr = Math.round(26 * HV.g);
+  for (let j = -4; j <= 4; j++) for (let i = -fr; i <= fr; i++) { if ((i / fr) ** 2 + (j / 4.6) ** 2 > 1) continue; hpx(x, F.x + i, F.y + j, 1, 1, j < -2 ? '#ffe08a' : j > 2 ? '#c98a12' : '#f2c45a'); }
+  for (let u = 0; u < 6.28; u += .22) hpx(x, F.x + Math.round(18 * Math.sin(u)), F.y - 1 + Math.round(2.6 * Math.sin(2 * u)), 1, 1, '#a86d00');
+  // honey jars on a shelf
+  const J = L.jars, nj = HV.g > 1 ? 5 : 3; hpx(x, J.x - 2, J.y + 10, nj * 9 + 3, 2, '#b07020'); hpx(x, J.x - 2, J.y + 12, nj * 9 + 3, 1, '#5a3a10');
+  for (let k = 0; k < nj; k++) ['.zzzz.', 'zQQQQz', 'zWyyyz', 'zyyyYz', 'zyyYYz', 'zyYYYz', '.zzzz.'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') hpx(x, J.x + k * 9 + i, J.y + 3 + j, 1, 1, PAL[ch]); }));
+  // the throne: royal cell behind, gold dais, red cushion
+  const T = L.throne;
+  const g = HV.g, th = Math.round(34 * g);
+  for (let j = 0; j < th; j++) { const w = Math.round((9 + 4 * Math.sin(j / (th - 1) * Math.PI)) * g - (j < 5 ? (5 - j) : 0)); hpx(x, T.x - w - 1, T.y - th + j, 2 * w + 2, 1, '#7a4a12'); hpx(x, T.x - w, T.y - th + j, 2 * w, 1, j % 4 === 1 ? '#d9963a' : '#e8aa4a'); }
+  for (let j = 4; j < th - 2; j += 5) hpx(x, T.x - 4 + (j % 3), T.y - th + j, 2, 1, '#c27d1d');
+  [[-Math.round(22 * g), '#6a3fc1'], [Math.round(18 * g), '#6a3fc1']].forEach(([dx, c0]) => { hpx(x, T.x + dx, T.y - 30, 4, 12, c0); hpx(x, T.x + dx + 1, T.y - 18, 2, 2, c0); hpx(x, T.x + dx, T.y - 30, 4, 1, '#ffd23a'); hpx(x, T.x + dx + 1, T.y - 26, 2, 2, '#ffd23a'); });
+  const dw = Math.round(28 * g);
+  hpx(x, T.x - dw - 1, T.y - 1, 2 * dw + 2, 1, '#5a3a10'); hpx(x, T.x - dw, T.y, 2 * dw, 2, '#fff1b0'); hpx(x, T.x - dw, T.y + 2, 2 * dw, 4, '#e9b030'); hpx(x, T.x - dw, T.y + 6, 2 * dw, 2, '#a86d00'); hpx(x, T.x - dw - 1, T.y + 8, 2 * dw + 2, 1, '#5a3a10');
+  hpx(x, T.x - dw + 6, T.y + 9, 2 * dw - 12, 3, '#c98a12'); hpx(x, T.x - dw + 6, T.y + 12, 2 * dw - 12, 1, '#5a3a10');
+  if (g > 1) { hpx(x, T.x - dw + 12, T.y + 13, 2 * dw - 24, 3, '#b07a10'); hpx(x, T.x - dw + 12, T.y + 16, 2 * dw - 24, 1, '#5a3a10'); }
+  for (let k = -dw + 4; k <= dw - 4; k += 8) hpx(x, T.x + k, T.y + 3, 2, 2, '#ffd23a');
+  hpx(x, T.x - 14, T.y - 3, 28, 3, '#c0392b'); hpx(x, T.x - 12, T.y - 4, 24, 1, '#e05a4a'); hpx(x, T.x - 15, T.y - 2, 30, 1, '#8a2418');
+  return c;
+}
+function stationPos(b, i) {   // where a helper works; i spreads helpers of one kind
+  const L = HV.L;
+  if (b.kind === 'scout') return {x: L.door.x + L.door.r + 6 + (i % 3) * 9, y: L.door.y + L.door.r + 2};
+  if (b.kind === 'guard') return {x: L.ledge.x0 + 12 + ((i * 17) % Math.max(10, L.ledge.x1 - L.ledge.x0 - 24)), y: L.ledge.y};
+  if (b.kind === 'nurse') { const s = [[-12, -10], [0, -10], [12, -10], [-6, -1], [6, -1], [-18, -1], [18, -1]][i % 7]; return {x: L.brood.x + s[0], y: L.brood.y + s[1]}; }
+  if (b.kind === 'worker') { const St = HV.stage, r = mulberry(i * 7 + Math.floor(t / 9) * 13 + 3); return {x: Math.round(St.x0 + 20 + r() * (St.w - 40)), y: Math.round(St.y0 + 30 + r() * (St.h - 44))}; }
+  return {x: L.dance.x - 16 + (i % 4) * 11, y: L.dance.y - 2};
+}
+function hiveBees(relayout) {
+  const want = {}, cap = HV.g > 1 ? 5 : 3; for (const id in KIND) want[KIND[id]] = Math.min(cap, 2 + save.up[id]); want.worker = HV.g > 1 ? 6 : 3;
+  const have = {}; HV.bees = HV.bees.filter(b => (have[b.kind] = (have[b.kind] || 0) + 1) <= want[b.kind]);
+  for (const k in want) for (let i = have[k] || 0; i < want[k]; i++) { const b = {kind: k, i, slot: i % 7, st: 'work', tm: Math.random() * 2, dir: Math.random() < .5 ? 1 : -1, ph: Math.random() * 6, a: 1, jump: 0}; const s = stationPos(b, i); b.x = s.x; b.y = s.y; HV.bees.push(b); }
+  if (relayout) HV.bees.forEach(b => { const s = stationPos(b, b.i); b.x = s.x; b.y = s.y; b.st = 'work'; b.tm = Math.random() * 2; b.a = 1; });
+}
+function hiveFly(b, tx, ty, next) { b.st = 'fly'; b.sx = b.x; b.sy = b.y; b.tx = tx; b.ty = ty; b.t0 = 0; b.dur = Math.max(.35, Math.hypot(tx - b.x, ty - b.y) / 42); b.next = next; b.dir = tx >= b.x ? 1 : -1; }
+function hiveNew(kind) {   // a freshly bought helper flies in through the entrance
+  const D = HV.L && HV.L.door; if (!D) return; hiveBees(false);
+  const b = HV.bees.filter(z => z.kind === kind).pop(); if (!b) return; b.x = D.x; b.y = D.y + 4; b.a = 1; const s = stationPos(b, b.i); hiveFly(b, s.x, s.y, 'work');
+  hiveSpark(D.x, D.y, 14, '#ffd23a'); hiveSpark(s.x, s.y - 8, 10, '#fff3a0');
+}
+function hiveSpark(x, y, n, c) { for (let k = 0; k < (RM ? n >> 1 : n); k++) { const a = Math.random() * TAU, v = 10 + Math.random() * 30; HV.spark.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 12, life: 1, c}); } }
+function stepHive(dt) {
+  if (!HV.L) return; const L = HV.L, Q = HV.q;
+  Q.tm -= dt; if (Q.tm <= 0) { Q.dir = -Q.dir; Q.tm = 3 + Math.random() * 4; Q.flut = .7; } Q.flut = Math.max(0, Q.flut - dt); Q.hop = Math.max(0, Q.hop - dt * 2.5);
+  HV.tribute -= dt;
+  if (HV.tribute <= 0) { HV.tribute = 5 + Math.random() * 6; const pool = HV.bees.filter(b => b.st === 'work' && (b.kind === 'nurse' || b.kind === 'dancer')); const b = pool[Math.floor(Math.random() * pool.length)]; if (b) { b.carry = true; hiveFly(b, L.throne.x + (Math.random() < .5 ? -22 : 22), L.throne.y - 14, 'gift'); } }
+  for (const b of HV.bees) {
+    b.ph += dt; b.jump = Math.max(0, b.jump - dt * 3);
+    if (b.st === 'fly') {
+      b.t0 += dt; const e = Math.min(1, b.t0 / b.dur), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+      b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k) - Math.sin(Math.PI * e) * 10;
+      if (e >= 1) {
+        if (b.next === 'out') { b.st = 'outside'; b.a = 0; b.tm = 2 + Math.random() * 3; }
+        else if (b.next === 'gift') { hiveSpark(b.x, b.y - 6, 8, '#ffd23a'); b.carry = false; Q.flut = .5; const s = stationPos(b, b.i); hiveFly(b, s.x, s.y, 'work'); }
+        else { b.st = 'work'; b.tm = 1 + Math.random() * 3; }
+      }
+      continue;
+    }
+    if (b.st === 'outside') { b.tm -= dt; if (b.tm <= 0) { b.a = 1; b.x = L.door.x; b.y = L.door.y + 4; b.carry = true; hiveFly(b, L.throne.x + (Math.random() < .5 ? -22 : 22), L.throne.y - 14, 'gift'); } continue; }
+    b.tm -= dt;
+    if (b.kind === 'guard') {   // walk the ledge, pause, turn
+      if (b.tm > 0) continue; const lo = L.ledge.x0 + 12, hi = L.ledge.x1 - 12; b.x += b.dir * 9 * dt;
+      if (b.x < lo || b.x > hi) { b.x = clamp(b.x, lo, hi); b.dir = -b.dir; b.tm = .6 + Math.random() * 1.5; }
+      else if (Math.random() < dt * .25) b.tm = .5 + Math.random();
+    } else if (b.kind === 'dancer') {   // figure-eight, waggling through the middle
+      if (b.tm > 0 && b.i >= 2) continue;
+      const u = b.ph * .9 + b.i * 1.6, nx = L.dance.x + 18 * Math.sin(u), ny = L.dance.y - 2 + 2.6 * Math.sin(2 * u);
+      b.dir = Math.cos(u) >= 0 ? 1 : -1; b.x = nx; b.y = ny; b.wag = Math.abs(Math.sin(u)) < .35;
+      if (b.i >= 2 && Math.random() < dt * .2) b.tm = 1.5 + Math.random() * 2;
+    } else if (b.kind === 'nurse') {   // hover over a cell, then hop to another
+      if (b.tm <= 0) { const used = new Set(HV.bees.filter(z => z.kind === 'nurse' && z !== b).map(z => z.slot)); let k = Math.floor(Math.random() * 7); for (let n = 0; n < 7 && used.has(k); n++) k = (k + 1) % 7; b.slot = k; const s = stationPos(b, k); hiveFly(b, s.x, s.y, 'work'); }
+    } else if (b.kind === 'worker') {   // house bees: crawl a little, then fly to another patch of comb
+      if (b.tm > 0) { b.x += b.dir * 3 * dt; continue; } const St = HV.stage; hiveFly(b, Math.round(St.x0 + 20 + Math.random() * (St.w - 40)), Math.round(St.y0 + 30 + Math.random() * (St.h - 44)), 'work');
+    } else if (b.kind === 'scout') {   // rest on the landing board, then out through the entrance
+      if (b.tm <= 0) hiveFly(b, L.door.x, L.door.y + 3, 'out');
+    }
+  }
+  for (let i = HV.spark.length - 1; i >= 0; i--) { const s = HV.spark[i]; s.life -= dt * 1.4; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 40 * dt; if (s.life <= 0) HV.spark.splice(i, 1); }
+}
+function hiveSprite(x, name, X, Y, dir, a) {   // anchor: bottom-centre
+  const im = SPR[name]; if (!im) return; x.save(); x.globalAlpha = a == null ? 1 : a; x.translate(Math.round(X), Math.round(Y)); if (dir < 0) x.scale(-1, 1);
+  x.drawImage(im, -Math.round(im.width / 2), -im.height); x.restore();
+}
+function drawHiveScene() {
+  hiveLayout(); const x = HV.buf.getContext('2d'), L = HV.L, Q = HV.q; x.imageSmoothingEnabled = false;
+  x.drawImage(HV.bg, 0, 0);
+  if (Math.sin(t * 2) > .6) hpx(x, L.door.x - 1, L.door.y - 8, 2, 1, '#ffffff');   // a cloud drifts past the entrance
+  const qy = L.throne.y - 3 - Math.round(Math.sin(t * 2) > 0 ? 1 : 0) - Math.round(Math.sin(Q.hop * Math.PI) * 8 * (Q.hop > 0 ? 1 : 0));
+  hiveSprite(x, 's-queen' + (Q.flut > 0 ? flapF() : 1), L.throne.x, qy, Q.dir);
+  const list = HV.bees.filter(b => b.a > 0).sort((a, b) => a.y - b.y);
+  for (const b of list) {
+    const flying = b.st === 'fly' || (b.kind === 'nurse' && b.st === 'work'), f = flying ? flapF(b.i) : 1;
+    const wag = b.wag ? (Math.sin(t * 40) > 0 ? 1 : -1) : 0, bob = flying ? Math.round(Math.sin(t * 9 + b.i)) : (b.kind === 'guard' && b.tm <= 0 && Math.sin(b.ph * 14) > 0 ? -1 : 0);
+    hiveSprite(x, 's-' + b.kind + f, b.x + wag, b.y + bob - Math.round(b.jump * 8), b.dir, b.a);
+    if (b.carry) { hpx(x, b.x + b.dir * 6, b.y - 3, 3, 3, '#ffb020'); hpx(x, b.x + b.dir * 6, b.y - 3, 1, 1, '#fff0a0'); }
+  }
+  for (const s of HV.spark) { x.globalAlpha = Math.min(1, s.life * 1.5); hpx(x, s.x, s.y, 1, 1, s.c); } x.globalAlpha = 1;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(HV.buf, 0, 0, HV.bw * HV.p, HV.bh * HV.p); ctx.restore();
+}
+function hiveTap(sx, sy) {   // the queen hops; a workplace stirs its helpers and points at its upgrade
+  if (!HV.L) return; const X = sx / HV.p, Y = sy / HV.p, L = HV.L;
+  if (Math.abs(X - L.throne.x) < 22 && Y > L.throne.y - 30 && Y < L.throne.y + 6) { HV.q.hop = 1; HV.q.flut = .8; hiveSpark(L.throne.x, L.throne.y - 26, 16, '#ff8ab0'); [4, 5].forEach((k, i) => tone(SC[k], .09, .3, 'triangle', i * .08)); return; }
+  const spots = {scout: L.door, guard: {x: (L.ledge.x0 + L.ledge.x1) / 2, y: L.ledge.y - 8}, nurse: {x: L.brood.x, y: L.brood.y - 4}, dancer: L.dance};
+  for (const k in spots) if (Math.hypot(X - spots[k].x, Y - spots[k].y) < 26) {
+    HV.bees.forEach(b => { if (b.kind === k && b.st !== 'outside') b.jump = 1; }); hiveSpark(spots[k].x, spots[k].y - 6, 10, '#fff3a0'); tone(SC[2], .08, .2);
+    const row = $('ups').querySelector(`button[data-u="${KIND_OF[k]}"]`); const up = row && row.closest('.up');
+    if (up) { up.classList.remove('flash'); void up.offsetWidth; up.classList.add('flash'); try { up.scrollIntoView({block: 'nearest', behavior: RM ? 'auto' : 'smooth'}); } catch (e) {} }
+    return;
   }
 }
 function drawTitle() {
@@ -1164,7 +1334,7 @@ let last = performance.now(), danceShown = '';
 function frame(now) {
   const real = Math.min(.05, (now - last) / 1000); last = now;
   const steps = Math.max(1, Math.round(simSpeed)); if (!PLAT.busy && !PLAT.ext) for (let i = 0; i < steps; i++) update(real * simSpeed * FX.scale / steps);
-  stepFeel(real);
+  stepFeel(real); if (mode === 'hive') stepHive(real);
   const active = mode === 'play' && !paused && !document.hidden && !PLAT.busy && !PLAT.ext; if (active !== PLAT.playing) { PLAT.playing = active; platGameplay(active); }
   draw(); if (mode === 'play') { const key = `${Math.ceil(danceT)}|${Math.ceil(danceCd)}`; if (key !== danceShown) { danceShown = key; updateDance(); } }
   requestAnimationFrame(frame);
@@ -1173,7 +1343,7 @@ resize(); uiSkin(); buildSprites(); applyLang(); goTitle(); initPlatform();
 try { document.fonts && document.fonts.load('16px Tiny5'); } catch (e) {}
 requestAnimationFrame(frame);
 window.__bees = {
-  plat: PLAT, feel: FX, fire: (tier, i) => feedback(tier, nodes[i], 5, 1), get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
+  plat: PLAT, feel: FX, hive: HV, fire: (tier, i) => feedback(tier, nodes[i], 5, 1), get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
   send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y,
   sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const row = (list, y, k) => list.forEach((n, i) => spr(n, W * (i + 1) / (list.length + 1), y, k));
     row(['skep1', 'skep0', 'nest2', 'nest3', 'fort1', 'fort0', 'big1', 'flower3'], H * .3, 4); row(['bee1', 'wasp1', 'hornet1', 'queen1', 'scout1', 'nurse1', 'guard1', 'dancer1'], H * .72, 4); }
