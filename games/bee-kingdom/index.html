@@ -195,7 +195,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '2.4', N = 18;
+const VERSION = '2.5', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -672,6 +672,21 @@ function drawFlower(x, y, r, owner, big) {
 }
 function crown(x, y) { ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.moveTo(x - 4, y + 3); ctx.lineTo(x - 4, y - 1); ctx.lineTo(x - 2, y + 1); ctx.lineTo(x, y - 2.5); ctx.lineTo(x + 2, y + 1); ctx.lineTo(x + 4, y - 1); ctx.lineTo(x + 4, y + 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8394d'; ctx.fillRect(x - .7, y, 1.4, 1.4); }
 function drawTree(x, y) { ctx.fillStyle = '#5b3c22'; ctx.fillRect(x - 1.5, y, 3, 7); ctx.fillStyle = '#2f6b2a'; ctx.beginPath(); ctx.arc(x, y - 3, 7, 0, TAU); ctx.arc(x - 5, y + 1, 5, 0, TAU); ctx.arc(x + 5, y + 1, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#4a8f3c'; ctx.beginPath(); ctx.arc(x - 2, y - 5, 3.5, 0, TAU); ctx.fill(); }
+function drawBigTree(x, y) {   // leafy tree, base of the trunk at y+17
+  const blob = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const [dx, dy, r] of pts) { ctx.moveTo(x + dx + r, y + dy); ctx.arc(x + dx, y + dy, r, 0, TAU); } ctx.fill(); };
+  ctx.fillStyle = '#4a2f18'; ctx.fillRect(x - 3, y, 6, 17); ctx.fillRect(x - 6, y + 14, 12, 3); ctx.fillRect(x - 8, y + 16, 4, 1.6); ctx.fillRect(x + 4, y + 16, 4, 1.6);
+  ctx.fillStyle = '#6d4626'; ctx.fillRect(x - 1.5, y + 1, 1.6, 13); ctx.fillRect(x + 3, y - 3, 1.6, 5);
+  blob([[0, -7, 11], [-9, -1, 8.5], [9, -1, 8.5], [-5, -15, 8.5], [5, -14, 8.5], [0, 2, 8]], '#24561f');
+  blob([[-1, -9, 9], [-8, -3, 6.5], [7, -4, 6.5], [-5, -15, 6.5], [4, -15, 6.5]], '#3a7d2f');
+  blob([[-4, -13, 4.5], [-9, -5, 3.5], [2, -17, 3.5], [3, -8, 3]], '#5ea545');
+  blob([[-6, -15, 1.8], [-10, -6, 1.5], [1, -19, 1.5]], '#8fd06a');
+  ctx.fillStyle = '#1b4519'; for (const [dx, dy] of [[6, 1], [-2, 2], [9, -6], [-7, 3], [1, -3]]) ctx.fillRect(x + dx, y + dy, 2, 2);
+}
+function drawPine(x, y) {   // pine, base of the trunk at y+17
+  ctx.fillStyle = '#4a2f18'; ctx.fillRect(x - 2.5, y + 8, 5, 9); ctx.fillRect(x - 5, y + 15, 10, 2);
+  [[-20, 7, '#1f4f22'], [-12, 9, '#1f4f22'], [-3, 11, '#1f4f22']].forEach(([dy, w]) => { ctx.fillStyle = '#1f4f22'; ctx.beginPath(); ctx.moveTo(x, y + dy - 6); ctx.lineTo(x - w - 2, y + dy + 8); ctx.lineTo(x + w + 2, y + dy + 8); ctx.closePath(); ctx.fill(); });
+  [[-20, 7], [-12, 9], [-3, 11]].forEach(([dy, w]) => { ctx.fillStyle = '#2f6e2e'; ctx.beginPath(); ctx.moveTo(x, y + dy - 4); ctx.lineTo(x - w, y + dy + 6); ctx.lineTo(x + w * .2, y + dy + 6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#4f9a42'; ctx.fillRect(x - w + 2, y + dy + 4, w * .5, 1.6); });
+}
 function drawRock(x, y) { ctx.fillStyle = '#7d7568'; ctx.beginPath(); ctx.moveTo(x - 8, y + 4); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 2, y - 6); ctx.lineTo(x + 8, y + 4); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#a49c8f'; ctx.beginPath(); ctx.moveTo(x - 5, y - 4); ctx.lineTo(x + 2, y - 6); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f2f0ea'; ctx.fillRect(x, y - 6, 3, 2); }
 function drawDecoFlower(x, y, c) { ctx.fillStyle = '#3f7a2a'; ctx.fillRect(x - .5, y, 1.5, 5); ctx.fillStyle = c; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2, 1.6, 0, TAU); ctx.fill(); } ctx.fillStyle = '#e0a020'; ctx.fillRect(x - .7, y - .7, 1.6, 1.6); }
 
@@ -694,7 +709,7 @@ function buildSprites() {
   for (const o of [0, 1]) SPR['skep' + o] = makeSprite(28, 28, () => drawSkep(14, 15.5, 11, o));
   for (const o of [2, 3]) SPR['nest' + o] = makeSprite(28, 30, () => drawNest(14, 16, 11, o));
   for (const o of [0, 1, 2, 3]) { SPR['flower' + o] = makeSprite(24, 24, () => drawFlower(12, 12, 10, o)); SPR['big' + o] = makeSprite(30, 30, () => drawFlower(15, 15, 12.5, o, true)); SPR['fort' + o] = makeSprite(30, 32, () => drawFort(14, 19, 12, o)); }
-  SPR.tree = makeSprite(22, 22, () => drawTree(11, 11)); SPR.rock = makeSprite(20, 14, () => drawRock(10, 8));
+  SPR.tree = makeSprite(36, 44, () => drawBigTree(18, 25)); SPR.pine = makeSprite(30, 46, () => drawPine(15, 27)); SPR.rock = makeSprite(20, 14, () => drawRock(10, 8));
   ['#fff6f0', '#ffd96b', '#f6a5c8'].forEach((c, i) => { SPR['deco' + i] = makeSprite(10, 12, () => drawDecoFlower(5, 5, c)); });
   SPR.crown = makeSprite(12, 10, () => crown(6, 5));
   const medal = (fill, rim) => () => { ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(12, 12, 11, 0, TAU); ctx.fill(); ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(12, 12, 8.6, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(7, 6, 4, 2); };
@@ -715,7 +730,8 @@ function ins(name, x, y, k, ang = -Math.PI / 2, shadow = true) {   // insect tur
 }
 const flapF = (k = 0) => (Math.sin(t * 34 + k) > 0 ? 1 : 0);
 const insectOf = o => (o === 3 ? 'hornet' : o === 2 ? 'wasp' : 'bee');
-const decoName = (kind, i) => (kind === 'deco' ? 'deco' + (i % 3) : kind);
+const decoName = (kind, i) => (kind === 'deco' ? 'deco' + (i % 3) : kind === 'tree' ? (i % 3 === 1 ? 'pine' : 'tree') : kind);
+function drawDeco(name, x, y, k) { if (name === 'tree' || name === 'pine') { ctx.fillStyle = 'rgba(20,40,10,.22)'; ctx.beginPath(); ctx.ellipse(x + 3 * k, y + 19 * k, 12 * k, 3.5 * k, 0, 0, TAU); ctx.fill(); } spr(name, x, y, k); }
 
 
 /* ---------- screens ---------- */
@@ -1010,7 +1026,7 @@ function buildMapDeco() {
   const rnd = mulberry(77); mapDeco = [];
   for (let i = 0; i < 90; i++) {
     const y = rnd() * mapH(), x = rnd() * W, c = y > chapterTop(1) ? 0 : y > chapterTop(2) ? 1 : 2;
-    const li = clamp(Math.round((mapH() - 120 - y) / mapSp()), 0, N - 1); if (Math.abs(x - mapPos(li).x) < 64 * S) continue;
+    const li = clamp(Math.round((mapH() - 120 - y) / mapSp()), 0, N - 1); if (Math.abs(x - mapPos(li).x) < (c === 1 ? 84 : 64) * S) continue;
     mapDeco.push({x, y, kind: decoName(CH[c].deco, i)});
   }
 }
@@ -1025,7 +1041,7 @@ function drawMap() {
   const y0 = MAP.y;
   const tr0 = mapTerrain(), tp = tr0.p, sy0 = Math.floor(y0 / tp), off = y0 - sy0 * tp;   // pixel terrain, scrolled by whole art pixels
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(tr0.c, 0, sy0, tr0.c.width, Math.ceil(H / tp) + 2, 0, -off, tr0.c.width * tp, (Math.ceil(H / tp) + 2) * tp); ctx.restore();
-  for (const d of mapDeco) { const sy = d.y - y0; if (sy < -30 || sy > H + 30) continue; spr(d.kind, d.x, sy, d.kind.startsWith('deco') ? PXs() + 1 : PX()); }
+  for (const d of mapDeco) { const sy = d.y - y0; if (sy < -70 || sy > H + 70) continue; drawDeco(d.kind, d.x, sy, d.kind.startsWith('deco') ? PXs() + 1 : PX()); }
   ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,248,232,.85)'; ctx.lineWidth = 9 * S; ctx.setLineDash([1, 18 * S]);
   ctx.beginPath(); for (let i = 0; i < N; i++) { const p = mapPos(i); if (i === 0) ctx.moveTo(p.x, p.y - y0); else { const q = mapPos(i - 1); ctx.bezierCurveTo(q.x, (q.y + p.y) / 2 - y0, p.x, (q.y + p.y) / 2 - y0, p.x, p.y - y0); } } ctx.stroke(); ctx.restore();
   for (let c = 0; c < 3; c++) {
@@ -1203,7 +1219,7 @@ function drawGround() {
 }
 function drawField() {
   const c = CH[lvl().ch]; drawGround();
-  deco.forEach((d, i) => { if (c.deco !== 'deco' && i >= 10) return; const x = d.fx * W, y = 70 + d.fy * (H - 70); if (nodes.some(n => Math.hypot(n.x - x, n.y - y) < 70 * S)) return; const nm = decoName(c.deco, i); spr(nm, x, y, nm.startsWith('deco') ? PXs() + 1 : PX()); });
+  deco.forEach((d, i) => { if (c.deco !== 'deco' && i >= 10) return; const x = d.fx * W, y = 70 + d.fy * (H - 70); const nm = decoName(c.deco, i); if (nodes.some(n => Math.hypot(n.x - x, n.y - y) < (nm === 'tree' || nm === 'pine' ? 105 : 70) * S)) return; drawDeco(nm, x, y, nm.startsWith('deco') ? PXs() + 1 : PX()); });
   if (drag) {
     const target = nodeAt(drag.x, drag.y);
     for (const f of drag.from) { ctx.strokeStyle = 'rgba(216,144,26,.9)'; ctx.lineWidth = 4 * S; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(target ? target.x : drag.x, target ? target.y : drag.y); ctx.stroke(); }
