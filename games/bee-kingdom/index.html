@@ -33,10 +33,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pill.icon{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:1.15rem}
 .pill:focus-visible,.btn:focus-visible,.up button:focus-visible,.dance:focus-visible,.seg button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .dance{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:78px;height:78px;border-radius:50%;
-  border:4px solid var(--paper);background:radial-gradient(circle at 35% 30%,#fff0b0,#e9a722 70%);font:800 .78rem/1.1 var(--body);color:var(--ink);
+  border:4px solid var(--paper);background:radial-gradient(circle at 35% 30%,#fff0b0,#e9a722 70%);font:800 .9rem/1.1 var(--body);color:var(--ink);
   box-shadow:0 6px 18px rgba(47,42,30,.35);cursor:pointer;z-index:3;display:grid;place-items:center;text-align:center;padding:0}
 .dance:disabled{filter:grayscale(.75);opacity:.8;cursor:default}
 .dance.on{animation:glow .6s ease-in-out infinite alternate}
+.btn:active,.pill:active,.up button:active,.seg button:active{transform:scale(.96)}
+.dance:active{transform:translateX(-50%) scale(.94)}
+@media (prefers-reduced-motion:no-preference){.overlay:not([hidden]) .card,.overlay:not([hidden]) .logo{animation:cardIn .32s cubic-bezier(.34,1.56,.64,1)}}
+@keyframes cardIn{from{transform:scale(.92);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dance.on{animation:none}}
 @keyframes glow{to{box-shadow:0 0 0 8px rgba(255,214,90,.45),0 6px 18px rgba(47,42,30,.35)}}
 .hint{position:fixed;left:16px;right:16px;margin:0 auto;top:calc(env(safe-area-inset-top,0px) + 80px);width:fit-content;max-width:460px;
   text-align:center;font:700 1rem/1.35 var(--body);background:rgba(255,248,232,.95);border:1px solid var(--edge);border-radius:14px;padding:8px 14px;pointer-events:none;transition:opacity .8s;z-index:3}
@@ -106,7 +111,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div class="menu">
       <button class="btn big honeyb" id="tPlay" type="button">Играть</button>
       <button class="btn big" id="tHive" type="button">Улей</button>
-      <button class="btn big ghost" id="tSettings" type="button" style="background:rgba(255,248,232,.85)">Настройки</button>
+      <button class="btn big ghost" id="tSettings" type="button" style="background:var(--paper);color:var(--ink)">Настройки</button>
     </div>
   </div>
 </div>
@@ -156,6 +161,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <h2 id="setTitle">Настройки</h2>
     <div class="row"><span id="sSoundL">Звуки</span><div class="seg"><button type="button" id="sSoundOn"></button><button type="button" id="sSoundOff"></button></div></div>
     <div class="row"><span id="sMusicL">Музыка</span><div class="seg"><button type="button" id="sMusicOn"></button><button type="button" id="sMusicOff"></button></div></div>
+    <div class="row"><span id="sShakeL">Тряска экрана</span><div class="seg"><button type="button" id="sShakeOn"></button><button type="button" id="sShakeOff"></button></div></div>
     <div class="row"><span id="sLangL">Язык</span><div class="seg"><button type="button" data-l="ru">RU</button><button type="button" data-l="kk">ҚАЗ</button><button type="button" data-l="en">EN</button></div></div>
     <div class="row" style="border:0"><span></span><button class="btn ghost" id="sReset" type="button">Сбросить прогресс</button></div>
     <div class="btns"><button class="btn" id="sClose" type="button">Готово</button></div>
@@ -178,7 +184,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'); let ctx = cv.getContext('2d');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
 const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
-const VERSION = '1.7', N = 18;
+const VERSION = '1.8', N = 18;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ---------- text ---------- */
@@ -198,7 +204,7 @@ const STR = {
     chBoss: ['Гнездо королевы ос. Собери всех пчёл и освободи луг!', 'Сердце леса: главное гнездо ос. Возьми его, и лес снова наш.', 'Пик шершней. Последняя битва за королевство!'],
     chFlavor: ['Захвати цветы и прогони ос с поляны.', 'Займи дупла и выбей ос из чащи.', 'Не дай шершням и осам захватить перевал.'],
     done: 'Королевство свободно!', doneText: 'Луг, лес и горы снова цветут. Мила стала настоящей королевой. Переигрывай уровни, чтобы собрать все звёзды.',
-    sSound: 'Звуки', sMusic: 'Музыка', sLang: 'Язык', on: 'Вкл', off: 'Выкл', sReset: 'Сбросить прогресс', sResetSure: 'Точно? Нажми ещё раз', sClose: 'Готово', ver: v => `Версия ${v}`,
+    sSound: 'Звуки', sMusic: 'Музыка', sShake: 'Тряска экрана', sLang: 'Язык', on: 'Вкл', off: 'Выкл', sReset: 'Сбросить прогресс', sResetSure: 'Точно? Нажми ещё раз', sClose: 'Готово', ver: v => `Версия ${v}`,
     giftK: n => `Подарок дня · ${n}-й день`, giftT: 'Подарок королевы', giftText: n => `Пока тебя не было, пчёлы собрали ${n} мёда. Заходи каждый день!`, giftTake: 'Забрать',
     aria: 'Пчелиное королевство. Проводи от своего улья к цели, чтобы отправить пчёл.'},
   kk: {title: 'Ара патшалығы', sub: 'Патшалықты жас патшайым Милаға қайтар', play: 'Ойнау', hive: 'Ұя', settings: 'Баптаулар', mapT: 'Патшалық картасы',
@@ -216,7 +222,7 @@ const STR = {
     chBoss: ['Сарылар патшайымының ұясы. Барлық араны жинап, шалғынды азат ет!', 'Орман жүрегі: сарылардың басты ұясы. Оны ал, сонда орман қайта біздікі.', 'Мүйізқұрттар шыңы. Патшалық үшін соңғы шайқас!'],
     chFlavor: ['Гүлдерді басып алып, сарыларды аланнан қу.', 'Қуыстарды алып, сарыларды тоғайдан қу.', 'Мүйізқұрттар мен сарыларға асуды берме.'],
     done: 'Патшалық азат!', doneText: 'Шалғын, орман мен таулар қайта гүлдеді. Мила нағыз патшайым болды. Барлық жұлдызды жинау үшін деңгейлерді қайта ойна.',
-    sSound: 'Дыбыс', sMusic: 'Музыка', sLang: 'Тіл', on: 'Қосу', off: 'Өшіру', sReset: 'Прогресті өшіру', sResetSure: 'Сенімдісің бе? Тағы бас', sClose: 'Дайын', ver: v => `Нұсқа ${v}`,
+    sSound: 'Дыбыс', sMusic: 'Музыка', sShake: 'Экран дірілі', sLang: 'Тіл', on: 'Қосу', off: 'Өшіру', sReset: 'Прогресті өшіру', sResetSure: 'Сенімдісің бе? Тағы бас', sClose: 'Дайын', ver: v => `Нұсқа ${v}`,
     giftK: n => `Күн сыйлығы · ${n}-күн`, giftT: 'Патшайым сыйлығы', giftText: n => `Сен жоқта аралар ${n} бал жинады. Күн сайын кел!`, giftTake: 'Алу',
     aria: 'Ара патшалығы. Араларды жіберу үшін ұяңнан нысанаға қарай жүргіз.'},
   en: {title: 'Bee Kingdom', sub: 'Win the kingdom back for young Queen Mila', play: 'Play', hive: 'Hive', settings: 'Settings', mapT: 'Kingdom map',
@@ -234,7 +240,7 @@ const STR = {
     chBoss: ["The wasp queen's nest. Gather every bee and free the meadow!", 'The heart of the forest: the great wasp nest. Take it and the forest is ours again.', 'Hornet Peak. The final battle for the kingdom!'],
     chFlavor: ['Take the flowers and drive the wasps off the glade.', 'Take the hollows and drive the wasps out of the thicket.', "Don't let hornets and wasps take the pass."],
     done: 'The kingdom is free!', doneText: 'The meadow, the forest and the mountains bloom again. Mila is a true queen now. Replay levels to collect every star.',
-    sSound: 'Sound', sMusic: 'Music', sLang: 'Language', on: 'On', off: 'Off', sReset: 'Reset progress', sResetSure: 'Sure? Tap again', sClose: 'Done', ver: v => `Version ${v}`,
+    sSound: 'Sound', sMusic: 'Music', sShake: 'Screen shake', sLang: 'Language', on: 'On', off: 'Off', sReset: 'Reset progress', sResetSure: 'Sure? Tap again', sClose: 'Done', ver: v => `Version ${v}`,
     giftK: n => `Daily gift · day ${n}`, giftT: "The queen's gift", giftText: n => `While you were away, the bees gathered ${n} honey. Come back every day!`, giftTake: 'Take it',
     aria: 'Bee Kingdom. Drag from your hive to a target to send bees.'}
 };
@@ -246,7 +252,8 @@ const tr = (k, ...a) => { const v = STR[L][k]; return typeof v === 'function' ? 
 
 /* ---------- save (migrates the 5-level prototype) ---------- */
 const SAVE_KEY = 'bee-kingdom-v2';
-const freshSave = () => ({unlocked: 1, honey: 0, up: {speed: 0, growth: 0, start: 0, dance: 0}, stars: {}, best: {}, fails: {}, gift: {day: '', n: 0}, sound: true, music: true});
+const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+const freshSave = () => ({unlocked: 1, honey: 0, up: {speed: 0, growth: 0, start: 0, dance: 0}, stars: {}, best: {}, fails: {}, gift: {day: '', n: 0}, sound: true, music: true, shake: !RM});
 let save = freshSave();
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -304,9 +311,10 @@ const OWN = {0: ['#efe8d4', '#c9bfa3'], 1: ['#ffd36b', '#d8901a'], 2: ['#e9776a'
 const tall = () => H > W * 1.1;
 const lvl = () => LEVELS[cur - 1];
 function place(n) {
-  const top = 132, bottom = 100, side = 30, fw = W - side * 2, fh = H - top - bottom;
+  const top = 132, bottom = 100, side = 30, aw = W - side * 2, ah = H - top - bottom;
+  const fw = tall() ? aw : Math.min(aw, ah * 1.9), fh = tall() ? Math.min(ah, aw * 1.9) : ah;   // cap the long side at 1.9x the short, centred
   const [u, v] = tall() ? [n.ly, 1 - n.lx] : [n.lx, n.ly];
-  n.x = side + u * fw; n.y = top + v * fh;
+  n.x = (W - fw) / 2 + u * fw; n.y = top + (ah - fh) / 2 + v * fh;
 }
 const radius = n => (n.type === 'h' ? (n.royal ? 40 : 34) : n.type === 'F' || n.type === 't' ? 32 : 26) * S;
 const speedMul = () => 1 + save.up.speed * .08, growthMul = () => 1 + save.up.growth * .1, danceLen = () => 6 + save.up.dance * 1.5;
@@ -704,6 +712,7 @@ function fillSettings() {
   $('setTitle').textContent = tr('settings'); $('sSoundL').textContent = tr('sSound'); $('sMusicL').textContent = tr('sMusic'); $('sLangL').textContent = tr('sLang');
   for (const [id, on] of [['sSoundOn', true], ['sSoundOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.sound === on); }
   for (const [id, on] of [['sMusicOn', true], ['sMusicOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', save.music === on); }
+  $('sShakeL').textContent = tr('sShake'); for (const [id, on] of [['sShakeOn', true], ['sShakeOff', false]]) { $(id).textContent = on ? tr('on') : tr('off'); $(id).setAttribute('aria-pressed', shakeOn() === on); }
   document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L));
   $('sReset').textContent = resetArmed ? tr('sResetSure') : tr('sReset'); $('sClose').textContent = tr('sClose'); $('ver').textContent = tr('ver', VERSION);
 }
@@ -711,6 +720,8 @@ $('sSoundOn').addEventListener('click', () => { save.sound = true; persist(); in
 $('sSoundOff').addEventListener('click', () => { save.sound = false; persist(); applyAudio(); fillSettings(); });
 $('sMusicOn').addEventListener('click', () => { save.music = true; persist(); initAudio(); applyAudio(); fillSettings(); });
 $('sMusicOff').addEventListener('click', () => { save.music = false; persist(); applyAudio(); fillSettings(); });
+$('sShakeOn').addEventListener('click', () => { save.shake = true; persist(); fillSettings(); FX.trauma = .35; });
+$('sShakeOff').addEventListener('click', () => { save.shake = false; persist(); fillSettings(); FX.trauma = 0; });
 document.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { L = b.dataset.l; try { localStorage.setItem(LANG_KEY, L); } catch (e) {} applyLang(); fillSettings(); }));
 $('sReset').addEventListener('click', () => {
   if (!resetArmed) { resetArmed = true; fillSettings(); return; }
@@ -755,7 +766,7 @@ function startLevel(n) {
   help = Math.min(3, save.fails[n] || 0);   // queen's help after losses: more bees, slower and calmer enemies
   runAI = {}; for (const f of [2, 3]) runAI[f] = Object.assign({}, lv.ai[f], {int: lv.ai[f].int * (1 + .25 * help), grow: lv.ai[f].grow * (1 - .1 * help), hate: lv.ai[f].hate * (1 - .25 * help)});
   nodes = lv.nodes.map((d, i) => ({i, type: d.type, lx: d.lx, ly: d.ly, owner: d.owner, units: d.units + (d.owner === 1 ? save.up.start * 2 + help * 8 : 0), cap: d.cap, royal: !!d.royal, acc: 0, pulse: 0, x: 0, y: 0}));
-  nodes.forEach(place); swarms = []; fx = []; elapsed = 0; honeyRun = 0; honeyTick = 0; lostHive = false; sentOnce = false; danceT = 0; danceCd = 4; lastResult = null;
+  nodes.forEach(place); swarms = []; fx = []; FX.pops = []; FX.rings = []; FX.trauma = 0; FX.vig = 0; FX.scale = 1; elapsed = 0; honeyRun = 0; honeyTick = 0; lostHive = false; sentOnce = false; danceT = 0; danceCd = 4; lastResult = null;
   aiTimer = {2: runAI[2].int, 3: runAI[3].int * 1.2};
   const rnd = mulberry(n * 31 + 5); deco = Array.from({length: 22}, () => ({fx: rnd(), fy: rnd()}));
   setMode('play'); show(null); updateDance(); clearTimeout(hintTimer); hintKey = ''; $('hint').classList.add('gone');
@@ -773,15 +784,15 @@ function send(from, to, owner) {
 const hintsShown = new Set();
 function arrive(s) {
   const to = s.to;
-  if (to.owner === s.owner) { to.units += s.n; return; }
-  to.units -= to.type === 't' ? s.n / 2 : s.n;
+  if (to.owner === s.owner) { to.units += s.n; if (s.owner === 1) feedback('small', to, s.n, 1); return; }
+  const dmg = to.type === 't' ? s.n / 2 : s.n; to.units -= dmg;
   if (to.units < 0) {
     const was = to.owner; to.owner = s.owner; to.units = to.type === 't' ? -to.units * 2 : -to.units; to.pulse = 1.4;
     if (was === 1 && to.type === 'h') lostHive = true;
-    for (let k = 0; k < 14; k++) fx.push({x: to.x, y: to.y, a: Math.random() * TAU, v: (40 + Math.random() * 80) * S, life: 1, c: OWN[s.owner][1]});
+    feedback(s.owner === 1 ? (was >= 2 && to.type === 'h' ? 'nest' : 'capture') : was === 1 ? 'lost' : 'other', to, s.n, s.owner);
     if (s.owner === 1) { tone(SC[3], .12, .5); tone(SC[5], .08, .6, 'sine', .07); if (cur === 1 && to.type === 'f' && !hintsShown.has('att')) { hintsShown.add('att'); setTimeout(() => mode === 'play' && setHint('h_attack', 6), 1500); } }
     else if (was === 1) tone(SC[0] / 2, .1, .4, 'triangle');
-  } else to.pulse = .5;
+  } else { to.pulse = .5; if (s.owner === 1 || to.owner === 1) { feedback('hit', to, Math.ceil(dmg), s.owner); tone(s.owner === 1 ? 260 : 150, .05, .12, 'triangle'); } }
 }
 function aiStep(f) {
   const mine = nodes.filter(n => n.owner === f && n.units > 6); if (!mine.length) return;
@@ -808,8 +819,10 @@ function finish(won) {
     if (cur === save.unlocked) save.unlocked = Math.min(N + 1, save.unlocked + 1);
     delete save.fails[cur];
   } else save.fails[cur] = (save.fails[cur] || 0) + 1;
-  persist(); lastResult = {won, got, stars, reward};
-  setMode('end'); initAudio(); fillEnd(); show('end'); $('endNext').focus();
+  persist(); const r0 = lastResult = {won, got, stars, reward};
+  setMode('end'); initAudio(); fillEnd();
+  if (won) { for (const n of nodes) if (n.owner === 1) { burst(n.x, n.y, 12, '#ffd23a', 80); ringAt(n.x, n.y, radius(n), '#ffd23a', 5); } addTrauma(.3); } else FX.vig = 1;
+  setTimeout(() => { if (mode === 'end' && lastResult === r0) { show('end'); $('endNext').focus(); } }, RM ? 250 : 700);
   if (won) [0, 2, 4, 5].forEach((k, i) => tone(SC[k], .12, .7, 'triangle', i * .12)); else [3, 1, 0].forEach((k, i) => tone(SC[k] / 2, .1, .6, 'sine', i * .18));
 }
 function fillEnd() {
@@ -837,7 +850,8 @@ function updateDance() {
 function startDance() {
   if (mode !== 'play' || paused || danceT > 0 || danceCd > 0 || cur < 3) return false;
   danceT = danceLen(); initAudio(); [0, 2, 4, 5, 4].forEach((k, i) => tone(SC[k], .09, .4, 'square', i * .07));
-  for (const n of nodes) if (n.owner === 1) for (let k = 0; k < 10; k++) fx.push({x: n.x, y: n.y, a: Math.random() * TAU, v: (30 + Math.random() * 60) * S, life: 1, c: '#ffe27a'});
+  for (const n of nodes) if (n.owner === 1) { burst(n.x, n.y, 10, '#ffe27a', 45); ringAt(n.x, n.y, radius(n), '#ffd23a', 4); }
+  addTrauma(.15);
   updateDance(); return true;
 }
 $('dance').addEventListener('click', startDance);
@@ -856,7 +870,8 @@ cv.addEventListener('pointerdown', e => {
   }
 });
 cv.addEventListener('pointermove', e => {
-  if (drag) { drag.x = e.clientX; drag.y = e.clientY; const n = nodeAt(e.clientX, e.clientY, 6); if (n && n.owner === 1 && !drag.from.includes(n)) drag.from.push(n); }
+  if (drag) { drag.x = e.clientX; drag.y = e.clientY; const n = nodeAt(e.clientX, e.clientY, 6); if (n && n.owner === 1 && !drag.from.includes(n)) { drag.from.push(n); n.sq = .4; n.sqt = 0; tone(SC[2], .05, .08); }
+    const tg = nodeAt(e.clientX, e.clientY); if (tg !== drag.tg) { drag.tg = tg; if (tg && !drag.from.includes(tg)) tone(tg.owner === 1 ? SC[4] : SC[1], .04, .07, 'triangle'); } }
   if (mapDrag) { const dy = e.clientY - mapDrag.y; mapDrag.moved = Math.max(mapDrag.moved, Math.abs(dy), Math.abs(e.clientX - mapDrag.x)); const ny = clamp(mapDrag.start - dy, 0, mapMax()), now = performance.now(); MAP.vel = (ny - MAP.y) / Math.max(.016, (now - mapDrag.t) / 1000); mapDrag.t = now; MAP.y = ny; }
 });
 cv.addEventListener('pointerup', e => {
@@ -947,22 +962,70 @@ function update(dt) {
   if (!alive(2) && !alive(3)) finish(true); else if (!alive(1)) finish(false);
 }
 
+
+/* ---------- game feel: one feedback() call per event, sized by tier (small / hit / capture / nest / lost) ----------
+   Visual only: shake moves the camera, hit-stop scales simulation time for a moment; neither changes the outcome. */
+const FX = {trauma: 0, st: 0, scale: 1, stopId: 0, flashes: [], pops: [], rings: [], vig: 0};
+const shakeOn = () => save.shake !== false && !RM;
+function addTrauma(a) { if (shakeOn()) FX.trauma = Math.min(1, FX.trauma + a); }   // hits add, never reset
+function hitStop(dur, slow) {   // real-time restore; only the newest call restores
+  if (RM) return; const id = ++FX.stopId; FX.scale = slow;
+  setTimeout(() => { if (id === FX.stopId) FX.scale = 1; }, dur * 1000);
+}
+function popText(x, y, text, color, big) { FX.pops.push({x, y, text, color, big: !!big, life: 1}); if (FX.pops.length > 24) FX.pops.shift(); }
+function ringAt(x, y, r, color, w) { FX.rings.push({x, y, r, color, w: w || 4, life: 1}); if (FX.rings.length > 30) FX.rings.shift(); }
+function flashNode(n) {   // at most three bright flashes per second (WCAG 2.3.1)
+  const now = performance.now(); FX.flashes = FX.flashes.filter(t0 => now - t0 < 1000);
+  if (FX.flashes.length >= 3) return; FX.flashes.push(now); n.flash = 1;
+}
+function burst(x, y, n, c, sp) { for (let k = 0; k < (RM ? n >> 1 : n); k++) fx.push({x, y, a: Math.random() * TAU, v: (sp || 60) * (.5 + Math.random()) * S, life: 1, c}); }
+function feedback(tier, n, amount, owner) {
+  const r = radius(n), c = OWN[owner][1];
+  if (tier === 'small') { popText(n.x, n.y - r * .6, '+' + amount, '#c47f00'); n.sq = Math.max(n.sq || 0, .35); n.sqt = 0; }
+  else if (tier === 'hit') { popText(n.x, n.y - r * .6, '−' + amount, c); n.sq = Math.max(n.sq || 0, .6); n.sqt = 0; ringAt(n.x, n.y, r, c, 3); if (n.owner === 1) addTrauma(.08); }
+  else if (tier === 'capture') { n.sq = 1; n.sqt = 0; flashNode(n); ringAt(n.x, n.y, r, c, 5); burst(n.x, n.y, 14, c, 60); addTrauma(.22); }
+  else if (tier === 'nest') { n.sq = 1; n.sqt = 0; flashNode(n); ringAt(n.x, n.y, r, c, 6); ringAt(n.x, n.y, r * .6, '#fff8e8', 4); burst(n.x, n.y, 30, c, 90); burst(n.x, n.y, 10, '#ffe27a', 50); addTrauma(.6); hitStop(.09, .12); popText(n.x, n.y - r * 1.2, '★', '#e9a722', true); }
+  else if (tier === 'lost') { n.sq = 1; n.sqt = 0; ringAt(n.x, n.y, r, '#9e2f26', 5); burst(n.x, n.y, 14, c, 60); addTrauma(n.type === 'h' ? .45 : .25); if (n.type === 'h') FX.vig = 1; }
+  else if (tier === 'other') { ringAt(n.x, n.y, r, c, 3); burst(n.x, n.y, 8, c, 50); }
+}
+function stepFeel(rdt) {   // real time: keeps decaying during hit-stop
+  FX.st += rdt; FX.trauma = Math.max(0, FX.trauma - 1.4 * rdt); FX.vig = Math.max(0, FX.vig - 1.2 * rdt);
+  for (let i = FX.pops.length - 1; i >= 0; i--) if ((FX.pops[i].life -= rdt * .95) <= 0) FX.pops.splice(i, 1);
+  for (let i = FX.rings.length - 1; i >= 0; i--) if ((FX.rings[i].life -= rdt * 2.2) <= 0) FX.rings.splice(i, 1);
+  for (const n of nodes) { if (n.sq) { n.sqt = (n.sqt || 0) + rdt; n.sq = Math.max(0, n.sq - rdt * 2.6); } if (n.flash) n.flash = Math.max(0, n.flash - rdt * 4); }
+}
+const easeOutBack = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+function drawFeel() {
+  for (const g of FX.rings) { const e = 1 - Math.pow(1 - (1 - g.life), 3); ctx.globalAlpha = g.life; ctx.strokeStyle = g.color; ctx.lineWidth = g.w * S * g.life + 1; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * (1 + e * 1.3), 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const q of FX.pops) {
+    const age = 1 - q.life, sc = age < .25 ? easeOutBack(age / .25) : 1, size = Math.max(q.big ? 26 : 16, (q.big ? 26 : 15) * S + 3) * sc;
+    ctx.globalAlpha = q.life < .4 ? q.life / .4 : 1; ctx.font = `800 ${Math.round(size)}px Nunito, sans-serif`;
+    const y = q.y - age * 26 * S; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,248,232,.95)'; ctx.strokeText(q.text, q.x, y); ctx.fillStyle = q.color; ctx.fillText(q.text, q.x, y);
+  }
+  ctx.globalAlpha = 1;
+  if (FX.vig > 0) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); g.addColorStop(0, 'rgba(158,47,38,0)'); g.addColorStop(1, `rgba(158,47,38,${.38 * FX.vig})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+}
+
 /* ---------- drawing ---------- */
 function drawNode(n) {
-  const r = radius(n), pulse = 1 + n.pulse * .15;
+  const r = radius(n), pulse = 1 + n.pulse * .15, a = (n.sq || 0) * .22 * Math.cos((n.sqt || 0) * 22);   // squash keeps area, springs back to exactly 1
   ctx.fillStyle = 'rgba(30,40,10,.2)'; ctx.beginPath(); ctx.ellipse(n.x + 3 * S, n.y + r * .75, r * .95, r * .35, 0, 0, TAU); ctx.fill();
+  ctx.save(); if (a) { ctx.translate(n.x, n.y + r * .6); ctx.scale(1 + a, 1 - a); ctx.translate(-n.x, -n.y - r * .6); }
   if (n.type === 'h') {
     spr(n.owner >= 2 ? 'nest' + n.owner : 'skep' + n.owner, n.x, n.y - 4 * S, (n.royal ? PX() + 1 : PX()) * pulse);
     if (n.royal) spr('crown', n.x, n.y - r * 1.25, PX());
     if (n.owner) for (let k = 0; k < 3; k++) { const a = t * (1.6 + k * .3) + k * 2.1 + n.i, rr = r * (1.35 + .15 * Math.sin(t * 2 + k)); ins(insectOf(n.owner) + flapF(k), n.x + Math.cos(a) * rr, n.y - r * .3 + Math.sin(a) * rr * .55, UK(), Math.atan2(Math.cos(a) * .55, -Math.sin(a))); }
   } else if (n.type === 't') spr('fort' + n.owner, n.x, n.y - 4 * S, PX() * pulse);
   else spr((n.type === 'F' ? 'big' : 'flower') + n.owner, n.x, n.y, PX() * pulse);
+  ctx.restore();
+  if (n.flash) { ctx.globalAlpha = n.flash * .55; ctx.fillStyle = '#fffbea'; ctx.beginPath(); ctx.arc(n.x, n.y, r * 1.1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   const onFlower = n.type === 'f' || n.type === 'F', labelY = onFlower ? n.y + 1 : n.y + r * .95, txt = String(Math.floor(n.units));
-  ctx.font = `800 ${Math.round(15 * S + 2)}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `800 ${Math.round(Math.max(15, 15 * S + 2))}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (!onFlower) { const w = Math.max(36 * S, ctx.measureText(txt).width + 18 * S); ctx.fillStyle = 'rgba(255,248,232,.96)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x - w / 2, labelY - 11 * S, w, 22 * S, 11 * S) : ctx.rect(n.x - w / 2, labelY - 11 * S, w, 22 * S); ctx.fill(); ctx.strokeStyle = OWN[n.owner][1]; ctx.lineWidth = 2 * S; ctx.stroke(); ctx.fillStyle = '#2f2a1e'; }
   else { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(txt, n.x, labelY); ctx.fillStyle = '#fff'; }
   ctx.fillText(txt, n.x, labelY);
-  if (n.type === 't') { ctx.fillStyle = '#5b3c22'; ctx.font = `800 ${Math.round(10 * S + 2)}px Nunito, sans-serif`; ctx.fillText('×2', n.x + 26 * S, labelY - 16 * S); }
+  if (n.type === 't') { ctx.font = `800 ${Math.round(Math.max(12, 10 * S + 2))}px Nunito, sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,248,232,.9)'; ctx.strokeText('×2', n.x + 28 * S, labelY - 16 * S); ctx.fillStyle = '#5b3c22'; ctx.fillText('×2', n.x + 28 * S, labelY - 16 * S); }
 }
 function drawSwarm(s) {
   const a = s.from, b = s.to, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30 * S, k = Math.min(16, 3 + Math.ceil(s.n / 2));
@@ -972,7 +1035,7 @@ function drawSwarm(s) {
     ins(insectOf(s.owner) + flapF(i), x, y, UK(), Math.atan2(q * (my - a.y) + p * (b.y - my), q * (mx - a.x) + p * (b.x - mx)));
   }
   const p = s.p, q = 1 - p, hx = q * q * a.x + 2 * q * p * mx + p * p * b.x, hy = q * q * a.y + 2 * q * p * my + p * p * b.y;
-  ctx.font = `800 ${Math.round(12 * S + 2)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,248,232,.9)'; ctx.strokeText(s.n, hx, hy - 14 * S); ctx.fillStyle = OWN[s.owner][1]; ctx.fillText(s.n, hx, hy - 14 * S);
+  ctx.font = `800 ${Math.round(Math.max(13, 12 * S + 2))}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,248,232,.9)'; ctx.strokeText(s.n, hx, hy - 14 * S); ctx.fillStyle = OWN[s.owner][1]; ctx.fillText(s.n, hx, hy - 14 * S);
 }
 function drawField() {
   const c = CH[lvl().ch], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c.bg[0]); g.addColorStop(1, c.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -1019,7 +1082,9 @@ function drawHiveScene() {
 function drawTitle() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d6eeaa'); g.addColorStop(1, '#86bb52'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const rnd = mulberry(3);
-  for (let i = 0; i < 60; i++) { const x = rnd() * W, y = H * .35 + rnd() * H * .65; spr(i % 5 ? 'deco' + (i % 3) : 'flower1', x, y, PXs() + 1); }
+  const lg = ctx.createRadialGradient(W / 2, H * .44, 10, W / 2, H * .44, Math.max(W, H) * .55); lg.addColorStop(0, 'rgba(255,252,232,.85)'); lg.addColorStop(.5, 'rgba(255,252,232,.25)'); lg.addColorStop(1, 'rgba(255,252,232,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+  const band = {x0: W / 2 - Math.min(W * .48, 240), x1: W / 2 + Math.min(W * .48, 240), y0: H * .22, y1: H * .52};   // where the title and subtitle sit
+  for (let i = 0; i < 60; i++) { const x = rnd() * W, y = H * .35 + rnd() * H * .65; if (x > band.x0 && x < band.x1 && y > band.y0 && y < band.y1) continue; spr(i % 5 ? 'deco' + (i % 3) : 'flower1', x, y, PXs() + 1); }
   spr('skep1', W * .16, H * .84, PX() + 1); spr('skep1', W * .84, H * .88, PX());
   for (let k = 0; k < 9; k++) { const a = t * (.5 + k * .06) + k * 2.2; const rx = W * (.25 + (k % 3) * .08), ry = H * .1; ins((k === 0 ? 'queen' : 'bee') + flapF(k), W / 2 + Math.cos(a) * rx, H * .7 + Math.sin(a * 1.4) * ry, k === 0 ? PX() + 2 : PXs() + 2, Math.atan2(1.4 * Math.cos(a * 1.4) * ry, -Math.sin(a) * rx)); }
 }
@@ -1028,7 +1093,10 @@ function draw() {
   if (mode === 'hive') drawHiveScene();
   else if (mode === 'map') drawMap();
   else if (mode === 'title') drawTitle();
-  else drawField();
+  else {
+    const sh = FX.trauma * FX.trauma, ox = 11 * S * sh * Math.sin(FX.st * 51), oy = 8 * S * sh * Math.sin(FX.st * 69);   // summed sines, never per-frame noise
+    ctx.save(); ctx.translate(ox, oy); drawField(); drawFeel(); ctx.restore();
+  }
   for (const f of fx) { ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.c; ctx.fillRect(f.x - 2 * S, f.y - 2 * S, 4 * S, 4 * S); } ctx.globalAlpha = 1;
 }
 
@@ -1042,7 +1110,8 @@ addEventListener('resize', resize);
 let last = performance.now(), danceShown = '';
 function frame(now) {
   const real = Math.min(.05, (now - last) / 1000); last = now;
-  const steps = Math.max(1, Math.round(simSpeed)); if (!PLAT.busy && !PLAT.ext) for (let i = 0; i < steps; i++) update(real * simSpeed / steps);
+  const steps = Math.max(1, Math.round(simSpeed)); if (!PLAT.busy && !PLAT.ext) for (let i = 0; i < steps; i++) update(real * simSpeed * FX.scale / steps);
+  stepFeel(real);
   const active = mode === 'play' && !paused && !document.hidden && !PLAT.busy && !PLAT.ext; if (active !== PLAT.playing) { PLAT.playing = active; platGameplay(active); }
   draw(); if (mode === 'play') { const key = `${Math.ceil(danceT)}|${Math.ceil(danceCd)}`; if (key !== danceShown) { danceShown = key; updateDance(); } }
   requestAnimationFrame(frame);
@@ -1050,7 +1119,7 @@ function frame(now) {
 resize(); buildSprites(); applyLang(); goTitle(); initPlatform();
 requestAnimationFrame(frame);
 window.__bees = {
-  plat: PLAT, get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
+  plat: PLAT, feel: FX, fire: (tier, i) => feedback(tier, nodes[i], 5, 1), get state() { return {mode, cur, paused, elapsed, danceT, danceCd, help, save: JSON.parse(JSON.stringify(save)), nodes: nodes.map(n => ({i: n.i, type: n.type, owner: n.owner, units: n.units, x: n.x, y: n.y})), swarms: swarms.map(s => ({owner: s.owner, to: s.to.i, n: s.n})), levels: LEVELS.map(l => ({n: l.n, nodes: l.nodes.length, par: l.par}))}; },
   send: (a, b) => send(nodes[a], nodes[b], 1), dance: () => startDance(), speed: k => { simSpeed = k; }, start: n => startLevel(n), buy: id => buy(id), map: () => goMap(), mapY: () => MAP.y,
   sheet() { mode = 'sheet'; ctx.fillStyle = '#b6dd7a'; ctx.fillRect(0, 0, W, H); const row = (list, y, k) => list.forEach((n, i) => spr(n, W * (i + 1) / (list.length + 1), y, k));
     row(['skep1', 'skep0', 'nest2', 'nest3', 'fort1', 'fort0', 'big1', 'flower3'], H * .3, 4); row(['bee1', 'wasp1', 'hornet1', 'queen1', 'scout1', 'nurse1', 'guard1', 'dancer1'], H * .72, 4); }
